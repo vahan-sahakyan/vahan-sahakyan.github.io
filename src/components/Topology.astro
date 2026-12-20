@@ -3,7 +3,7 @@ import { graphs, legend } from "../data/topology";
 import { layout, VARIANTS, NODE_R } from "../lib/topology-layout";
 import EventLog from "./EventLog.astro";
 
-type Props = { id: "dsn" | "code-inspect"; title: string; label: string; eventLog?: boolean };
+type Props = { id: "dsn" | "waybill" | "code-inspect"; title: string; label: string; eventLog?: boolean };
 const { id, title, label, eventLog } = Astro.props;
 
 const graph = graphs[id];
@@ -11,7 +11,8 @@ const variants = VARIANTS.map((v) => layout(graph, v));
 const kinds = [...new Set(graph.links.map((l) => l.kind))];
 // node details live once here, not on each layout variant's nodes
 const details = Object.fromEntries(graph.nodes.map((n) => [n.id, { name: n.name, runtime: n.runtime, data: n.data, pattern: n.pattern }]));
-const legendLabel = (g: string, text: string) => (g === "service" && id === "dsn" ? "Go service" : text);
+const serviceLabel = { dsn: "Go service", waybill: "Java service", "code-inspect": "Service" }[id];
+const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel : text);
 ---
 
 <div class="topo" data-topo={id} aria-label={label} role="group">

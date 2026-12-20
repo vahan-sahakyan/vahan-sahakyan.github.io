@@ -69,7 +69,7 @@ export const capabilities: Capability[] = [
 export const stack: Record<string, [string, string[]]> = {
   languages: ["service", ["Go", "TypeScript", "Java"]],
   apis: ["edge", ["gRPC", "REST"]],
-  streaming: ["stream", ["Kafka", "Redpanda"]],
+  streaming: ["stream", ["Kafka", "Redpanda", "RabbitMQ"]],
   data: ["store", ["PostgreSQL", "MongoDB", "ScyllaDB", "ClickHouse", "MySQL", "Valkey", "Elasticsearch"]],
   infra: ["infra", ["Kubernetes", "Docker", "ArgoCD", "Argo Events", "GCP", "AWS"]],
   observability: ["obs", ["Prometheus", "Grafana", "Loki", "OpenTelemetry"]],
@@ -79,6 +79,7 @@ export const stack: Record<string, [string, string[]]> = {
 export const stackProjects: Record<string, string[]> = {
   Forbes: ["Go", "TypeScript", "REST", "Kafka", "MongoDB", "PostgreSQL", "Kubernetes", "Docker", "ArgoCD", "Argo Events", "GCP", "Prometheus", "Grafana"],
   DSN: ["Go", "gRPC", "Redpanda", "ScyllaDB", "PostgreSQL", "ClickHouse", "Valkey", "Elasticsearch", "Kubernetes", "ArgoCD", "AWS", "Prometheus", "Grafana", "Loki", "OpenTelemetry"],
+  Waybill: ["Java", "REST", "Kafka", "RabbitMQ", "PostgreSQL", "Elasticsearch", "Kubernetes", "Docker", "ArgoCD", "Prometheus", "Grafana"],
   "Code Inspect": ["Java", "Kafka", "MySQL", "Kubernetes", "Docker"],
   "Datafoundry / WMG": ["TypeScript", "Java"],
 };

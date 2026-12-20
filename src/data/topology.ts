@@ -70,6 +70,46 @@ const DSN_LINKS: TopoLink[] = (
   ] as [string, string, LinkKind][]
 ).map(([source, target, kind]) => ({ source, target, kind }));
 
+const WB_NODES: TopoNode[] = [
+  { id: "gateway", label: "Gateway", group: "edge", col: 0, name: "gateway", runtime: "Java / Spring Cloud Gateway", data: "Stateless", pattern: "Tokens checked at the edge and again in the service; rate limit per user" },
+  { id: "keycloak", label: "Keycloak", group: "infra", col: 0, name: "Keycloak", runtime: "OIDC identity provider", data: "Traders and officers", pattern: "5 minute tokens, verified against its JWKS" },
+  { id: "argocd", label: "Argo CD", group: "infra", col: 0, name: "Argo CD", runtime: "GitOps / Helm / k3d", data: "Deploy repo: image digest + chart revision per release", pattern: "App of apps; rollback = git revert" },
+  { id: "declarations", label: "Declarations", group: "service", col: 1, name: "declarations", runtime: "Java / Spring Boot / JPA", data: "PostgreSQL / status and audit trail in one transaction", pattern: "Transactional outbox; officer queue with SKIP LOCKED" },
+  { id: "tariff", label: "Tariff", group: "service", col: 1, name: "tariff", runtime: "Java / Spring Boot / Spring Batch", data: "PostgreSQL / versioned duty rates", pattern: "Called behind a timeout and a circuit breaker; restartable import from Oracle" },
+  { id: "payments", label: "Payments", group: "service", col: 1, name: "payments", runtime: "Java / Spring Boot", data: "PostgreSQL / what is due and what has arrived", pattern: "One advisory lock per declaration; signed callbacks; nightly reconciliation" },
+  { id: "kafka", label: "Kafka", group: "stream", col: 2, name: "Kafka", runtime: "Kafka broker", data: "declaration / risk / duty / goods / truck topics + -dlt", pattern: "At-least-once; broken messages dead-letter, outages keep retrying" },
+  { id: "obs", label: "Metrics", group: "infra", col: 2, name: "Observability", runtime: "Micrometer -> Prometheus", data: "Grafana / Alertmanager", pattern: "Alerts on what people notice: gone, failing, slow, stuck" },
+  { id: "risk", label: "Risk", group: "service", col: 3, name: "risk", runtime: "Java / Spring Boot / consumer", data: "PostgreSQL / one decision per declaration", pattern: "Green, yellow or red lane; the first decision stands" },
+  { id: "notices", label: "Notices", group: "service", col: 3, name: "notices", runtime: "Java / Spring Boot / consumer", data: "PostgreSQL, PDF certificates in S3", pattern: "Events become work in RabbitMQ; urgent ones overtake" },
+  { id: "transit", label: "Transit", group: "service", col: 3, name: "transit", runtime: "Java / Spring Boot / batch consumer", data: "PostgreSQL / one partition per day", pattern: "1,000 positions per insert; one alert per truck off its route" },
+  { id: "oracle", label: "Oracle", group: "store", col: 4, name: "Oracle", runtime: "The old system, read only", data: "Duty rates as text", pattern: "Runs only for the import; bad rows are set aside" },
+  { id: "pg", label: "PostgreSQL", group: "store", col: 4, name: "PostgreSQL", runtime: "Relational store", data: "A database per service", pattern: "Flyway migrations; backups restored in CI" },
+  { id: "elastic", label: "Elastic", group: "store", col: 4, name: "Elasticsearch", runtime: "Search index", data: "Declarations for officers", pattern: "Versioned copy, rebuilt from the database when lost" },
+  { id: "s3", label: "S3", group: "store", col: 4, name: "Object storage", runtime: "S3-compatible", data: "Invoices and certificates", pattern: "Uploads go straight to the bucket with a signed address" },
+  { id: "rabbit", label: "RabbitMQ", group: "stream", col: 4, name: "RabbitMQ", runtime: "Quorum queues", data: "Mails and certificates to make", pattern: "Failed ones wait and come back; a dead-letter queue after a day" },
+];
+
+const WB_SERVICES = ["gateway", "declarations", "tariff", "payments", "risk", "notices", "transit"];
+
+const WB_LINKS: TopoLink[] = (
+  [
+  ...["declarations", "payments", "notices", "transit"].map((t) => ["gateway", t, "req"]),
+  ["declarations", "tariff", "req"],
+  ["gateway", "keycloak", "infra"],
+  ...["declarations", "payments", "risk"].map((s) => [s, "kafka", "event"]),
+  ...["declarations", "payments", "risk", "notices", "transit"].map((t) => ["kafka", t, "event"]),
+  ["notices", "rabbit", "event"],
+  ["rabbit", "notices", "event"],
+  ...["declarations", "tariff", "payments", "risk", "notices", "transit"].map((s) => [s, "pg", "store"]),
+  ["declarations", "elastic", "store"],
+  ["declarations", "s3", "store"],
+  ["notices", "s3", "store"],
+  ["tariff", "oracle", "store"],
+  ...WB_SERVICES.map((s) => [s, "obs", "telemetry"]),
+  ...WB_SERVICES.map((t) => ["argocd", t, "deploy"]),
+  ] as [string, string, LinkKind][]
+).map(([source, target, kind]) => ({ source, target, kind }));
+
 const CI_NODES: TopoNode[] = [
   { id: "browser", label: "Browser", group: "edge", col: 0, name: "Browser", runtime: "React 18 / Redux Toolkit SPA", data: "JWT sent as a Bearer header on every API call", pattern: "Role-based dashboards; live updates over one WebSocket" },
   { id: "k8s", label: "minikube", group: "infra", col: 0, name: "Kubernetes (minikube)", runtime: "kubectl manifests / Docker Compose", data: "Deployments, Services, ConfigMaps, PVCs", pattern: "Same stack runs on Compose or minikube" },
@@ -97,10 +137,21 @@ const CI_LINKS: TopoLink[] = (
   ] as [string, string, LinkKind][]
 ).map(([source, target, kind]) => ({ source, target, kind }));
 
-export const graphs: Record<"dsn" | "code-inspect", Graph> = {
+export const graphs: Record<"dsn" | "waybill" | "code-inspect", Graph> = {
   dsn: {
     nodes: DSN_NODES,
     links: DSN_LINKS,
+    filters: {
+      all: { label: "All", kinds: ["req", "event", "store", "infra"] },
+      req: { label: "Requests", kinds: ["req", "infra"] },
+      event: { label: "Event Stream", kinds: ["event"] },
+      store: { label: "Data Flow", kinds: ["store"] },
+      platform: { label: "Observability", kinds: ["telemetry", "deploy", "infra"] },
+    },
+  },
+  waybill: {
+    nodes: WB_NODES,
+    links: WB_LINKS,
     filters: {
       all: { label: "All", kinds: ["req", "event", "store", "infra"] },
       req: { label: "Requests", kinds: ["req", "infra"] },

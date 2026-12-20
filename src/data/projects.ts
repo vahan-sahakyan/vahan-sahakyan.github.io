@@ -1,5 +1,5 @@
 export type CaseStudy = {
-  id: "dsn" | "code-inspect";
+  id: "dsn" | "waybill" | "code-inspect";
   index: string;
   title: string;
   repo: string;
@@ -43,8 +43,31 @@ export const caseStudies: CaseStudy[] = [
     eventLog: true,
   },
   {
-    id: "code-inspect",
+    id: "waybill",
     index: "CASE 02",
+    title: "Waybill",
+    repo: "https://github.com/vahan-sahakyan/waybill-platform",
+    links: [{ label: "GitOps repo", href: "https://github.com/vahan-sahakyan/waybill-gitops" }],
+    summary:
+      "Customs clearance in 7 Spring Boot services, from a trader's declaration to released goods: risk check, duty, bank payment, certificate. Every merge is tested in a throwaway Kubernetes cluster, then deployed by digest with Argo CD.",
+    stack: ["Java 21", "Spring Boot 4", "Kafka", "RabbitMQ", "PostgreSQL", "Elasticsearch", "Kubernetes"],
+    art: "unsplash-dusk",
+    graphTitle: "7 Java services, one declaration from draft to release",
+    graphLabel: "Service topology of Waybill",
+    problem:
+      "Duty must be paid exactly once and goods released only after it, while the bank repeats, splits, loses and reorders its callbacks, officers compete for the same work, and any service can be down.",
+    architecture:
+      "Each service owns its database and talks through Kafka, with a transactional outbox on the writing side. Only the duty quote is a direct call, made with no transaction open. RabbitMQ handles the mails and certificates.",
+    result: [
+      "Repeated, split or lost bank payments still settle a declaration once",
+      "20 officers at once never get the same declaration, and nobody waits",
+      "3.6 million truck positions in 30 minutes, none lost",
+      "CI deletes the database and restores it to the second before",
+    ],
+  },
+  {
+    id: "code-inspect",
+    index: "CASE 03",
     title: "Code Inspect",
     repo: "https://github.com/vahan-sahakyan/ci-composed",
     links: [
