@@ -51,7 +51,7 @@ export const caseStudies: CaseStudy[] = [
     summary:
       "Customs clearance in 7 Spring Boot services, from a trader's declaration to released goods: risk check, duty, bank payment, certificate. Every merge is tested in a throwaway Kubernetes cluster, then deployed by digest with Argo CD.",
     stack: ["Java 21", "Spring Boot 4", "Kafka", "RabbitMQ", "PostgreSQL", "Elasticsearch", "Kubernetes"],
-    art: "unsplash-dusk",
+    art: "unsplash-streaks",
     graphTitle: "7 Java services, one declaration from draft to release",
     graphLabel: "Service topology of Waybill",
     problem:
