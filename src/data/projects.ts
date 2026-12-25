@@ -13,7 +13,7 @@ export type CaseStudy = {
   problem: string;
   architecture: string;
   result: string[];
-  eventLog?: boolean;
+  eventLog?: "topics" | "chain" | "push";
 };
 
 export const caseStudies: CaseStudy[] = [
@@ -38,7 +38,7 @@ export const caseStudies: CaseStudy[] = [
       "Poison messages retry 3 times with backoff, then dead-letter",
       "Feeds are a CQRS read model, rebuildable from the event store",
     ],
-    eventLog: true,
+    eventLog: "topics",
   },
   {
     id: "waybill",
@@ -62,6 +62,7 @@ export const caseStudies: CaseStudy[] = [
       "3.6 million truck positions in 30 minutes, none lost",
       "CI deletes the database and restores it to the second before",
     ],
+    eventLog: "chain",
   },
   {
     id: "code-inspect",
@@ -88,5 +89,6 @@ export const caseStudies: CaseStudy[] = [
       "JWT roles enforced in one Spring Security filter",
       "Same stack runs on Docker Compose or minikube",
     ],
+    eventLog: "push",
   },
 ];

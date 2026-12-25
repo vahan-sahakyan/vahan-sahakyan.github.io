@@ -4,7 +4,7 @@ import { layout, VARIANTS, NODE_H } from "../lib/topology-layout";
 import { slab } from "../lib/iso";
 import EventLog from "./EventLog.astro";
 
-type Props = { id: "dsn" | "waybill" | "code-inspect"; label: string; eventLog?: boolean };
+type Props = { id: "dsn" | "waybill" | "code-inspect"; label: string; eventLog?: "topics" | "chain" | "push" };
 const { id, label, eventLog } = Astro.props;
 
 const graph = graphs[id];
@@ -122,7 +122,7 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
 
   <script type="application/json" data-topo-nodes set:html={JSON.stringify(details)} />
 
-  {eventLog && <EventLog />}
+  {eventLog && <EventLog kind={eventLog} />}
 </div>
 
 <style is:global>

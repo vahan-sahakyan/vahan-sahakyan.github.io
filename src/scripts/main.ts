@@ -33,7 +33,9 @@ function whenNear<T extends Element>(selector: string, load: () => Promise<{ def
 }
 
 whenNear("[data-topo]", () => import("./topology"));
-whenNear("[data-evlog]", () => import("./event-log"));
+whenNear("[data-evlog='topics']", () => import("./event-log"));
+whenNear("[data-evlog='chain']", () => import("./chain-log"));
+whenNear("[data-evlog='push']", () => import("./push-log"));
 
 // scroll position is restored by hand: saved on leave, put back once the motion layer has set up and the layout is
 // final. a first visit to a #section link goes to that section at the same point

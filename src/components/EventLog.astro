@@ -1,26 +1,59 @@
 ---
+// topics: independent topics under load. chain: topics one declaration goes through in order.
+// push: one topic, pushed to every open page
+type Kind = "topics" | "chain" | "push";
+type Props = { kind: Kind };
+// an action is [id, label, whether it switches something on and off]
+type View = { label: string; note: string; canvas: string; actions: [string, string, boolean?][]; legend: [string, string][] };
+
+const { kind } = Astro.props;
+const queueLegend: View["legend"] = [["", "Waiting"], ["is-consumed", "Consumed"], ["is-failed", "Failed"], ["is-offset", "Consumer offset"]];
+const views: Record<Kind, View> = {
+  topics: {
+    label: "Simulated Redpanda topics with consumer lag and a dead-letter queue",
+    note: "simulated: 3 partitions per topic, one consumer each",
+    canvas: "post, comment, like and user topics with consumer offsets trailing the head",
+    actions: [["spike", "Spike traffic"], ["pause", "Pause consumers", true]],
+    legend: queueLegend,
+  },
+  chain: {
+    label: "Simulated Kafka topics a customs declaration goes through, with a dead-letter topic",
+    note: "simulated: one color per declaration, from lodged to released",
+    canvas: "declaration.lodged, risk.assessed, declaration.assessed, duty.paid and goods.released topics, one below the other",
+    actions: [["broken", "Send a broken message"], ["down", "Stop payments database", true]],
+    legend: queueLegend,
+  },
+  push: {
+    label: "Simulated Kafka topic whose changes are pushed to every open page over WebSockets",
+    note: "simulated: every change goes to every open page",
+    canvas: "db-changes topic, with the student dashboard, reviewer dashboard and assignment page below it",
+    actions: [["submit", "Submit an assignment"], ["tab", "Close student's page", true]],
+    legend: [["is-assignment", "Assignment"], ["is-comment", "Comment"], ["is-ignored", "Not shown here, ignored"], ["is-offset", "Page opened, loads all"]],
+  },
+};
+const view = views[kind];
 ---
 
-<div class="evlog" data-evlog aria-label="Simulated Redpanda topics with consumer lag and a dead-letter queue" role="group">
+<div class="evlog" data-evlog={kind} aria-label={view.label} role="group">
   <div class="evlog-bar">
-    <p class="evlog-title">Event stream <span>simulated: 3 partitions per topic, one consumer each</span></p>
+    <p class="evlog-title">Event stream <span>{view.note}</span></p>
     <div class="evlog-actions">
-      <button type="button" data-evlog-action="spike">Spike traffic</button>
-      <button type="button" data-evlog-action="pause" aria-pressed="false">Pause consumers</button>
+      {
+        view.actions.map(([id, label, toggles]) => (
+          <button type="button" data-evlog-action={id} aria-pressed={toggles ? "false" : undefined}>{label}</button>
+        ))
+      }
     </div>
   </div>
   <div class="evlog-stage">
     <canvas
       class="evlog-canvas"
       role="img"
-      aria-label="post, comment, like and user topics with consumer offsets trailing the head"></canvas>
+      aria-label={view.canvas}></canvas>
   </div>
   <div class="evlog-foot">
     <ul class="evlog-legend">
-      <li><i></i>Waiting</li>
-      <li><i class="is-consumed"></i>Consumed</li>
-      <li><i class="is-failed"></i>Failed</li>
-      <li><i class="is-offset"></i>Consumer offset</li>
+      {view.legend.map(([mark, label]) => <li><i class={mark} />{label}</li>)}
     </ul>
     <p class="evlog-stat mono"></p>
   </div>
@@ -62,6 +95,23 @@
     width: 100%;
     height: 206px;
   }
+  [data-evlog="chain"] .evlog-canvas {
+    height: 248px;
+  }
+  [data-evlog="push"] .evlog-canvas {
+    height: 164px;
+  }
+  /* no room for the long names beside the slabs, so they go above */
+  @container (max-width: 640px) {
+    [data-evlog="chain"] .evlog-canvas {
+      --stacked: 1;
+      height: 354px;
+    }
+    [data-evlog="push"] .evlog-canvas {
+      --stacked: 1;
+      height: 234px;
+    }
+  }
   .evlog-stage {
     margin-top: 14px;
     padding: clamp(12px, 2cqi, 24px);
@@ -88,7 +138,7 @@
     align-items: center;
     gap: 7px;
   }
-  /* shown in ink, since every topic has its own color */
+  /* shown in ink where the color says which topic or declaration it is */
   .evlog-legend i {
     width: 4px;
     height: 12px;
@@ -97,8 +147,20 @@
   .evlog-legend .is-consumed {
     opacity: 0.35;
   }
+  [data-evlog="chain"] .is-consumed {
+    opacity: 0.55;
+  }
   .evlog-legend .is-failed {
     background: var(--c-dlq);
+  }
+  .evlog-legend .is-assignment {
+    background: #0f7a55;
+  }
+  .evlog-legend .is-comment {
+    background: #3446f0;
+  }
+  .evlog-legend .is-ignored {
+    opacity: 0.22;
   }
   .evlog-legend .is-offset {
     width: 2px;

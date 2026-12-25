@@ -3,6 +3,7 @@
 // each partition has its own consumer, so a retry only holds up the partition it is in
 
 import { visibleLoop, fitCanvas, type Loop } from "./visible-loop";
+import { slab, onFace, waitingStretch, stripe, setup, PARTITIONS, SLAB_H } from "./slab-canvas";
 
 // [name, color, events per second]. red is left to failures
 const TOPICS: [string, string, number][] = [
@@ -11,22 +12,16 @@ const TOPICS: [string, string, number][] = [
   ["like", "#e0930f", 2.4],
   ["user", "#2a2a2a", 0.5],
 ];
-const PARTITIONS = 3;
 // messages per second, for each partition's consumer
 const CONSUME_RATE = 1.5;
 const SPIKE = 5;
 const POISON = 1 / 120;
 const SPEED = 38;
-const FONT = '400 12px "Geist Mono", ui-monospace, Menlo, monospace';
 const LANE_H = 31;
 const LANE_GAP = 11;
 const LEFT = 68;
-// a topic is one long slab, like the boxes in the diagram above, with a stripe on it for every message,
-// at the height of its partition
-const SLAB_H = 26;
-const SLAB_D = 5;
+// every message is a stripe on its topic's slab, at the height of its partition
 const STRIPE = 4;
-const ROW_H = SLAB_H / PARTITIONS;
 
 type Ev = { t: number; poison: boolean; tries: number; done: boolean };
 type Partition = { ev: Ev[]; next: number; budget: number; retryAt: number };
@@ -73,10 +68,10 @@ export default function mountEventLog(root: HTMLElement) {
       }
       l.parts.forEach((p, i) => {
         if (!paused) consume(p, i, dt);
-        // retention: whatever scrolls out is dropped
-        while (p.ev.length && xOf(p.ev[0].t) < LEFT - STRIPE) {
+        // what was consumed is dropped once it scrolls out. unread messages stay, so the lag is right
+        while (p.next > 0 && xOf(p.ev[0].t) < LEFT - STRIPE) {
           p.ev.shift();
-          p.next = Math.max(0, p.next - 1);
+          p.next--;
         }
       });
     }
@@ -99,71 +94,26 @@ export default function mountEventLog(root: HTMLElement) {
     }
   }
 
-  // a white slab the length of the rail, with its end in the topic's color.
-  // ink only on the short edges: that many long parallel ink lines shimmer
-  function slab(y: number, x1: number, color: string) {
-    const [b, d] = [y + SLAB_H, SLAB_D];
-    const parts: [string, string][] = [
-      [`M${LEFT},${y}H${x1}V${b}H${LEFT}Z`, "#fff"],
-      [`M${LEFT},${b}H${x1}L${x1 + d},${b + d}H${LEFT + d}Z`, "#dcdad3"],
-      [`M${x1},${y}L${x1 + d},${y + d}V${b + d}L${x1},${b}Z`, color],
-    ];
-    for (const [path, fill] of parts) {
-      ctx.fillStyle = fill;
-      ctx.fill(new Path2D(path));
-    }
-    ctx.strokeStyle = "#b5b2a8";
-    ctx.stroke(new Path2D(`M${LEFT},${y}H${x1}M${LEFT + d},${b + d}H${x1 + d}`));
-    ctx.strokeStyle = colors["--ink"];
-    ctx.stroke(new Path2D(`M${LEFT},${y}V${b}L${LEFT + d},${b + d}M${x1},${y}L${x1 + d},${y + d}V${b + d}L${x1},${b}Z`));
-  }
-
   function render() {
     const hx = head();
     const red = colors["--c-dlq"];
-    ctx.clearRect(0, 0, s.w, s.h);
-    ctx.font = FONT;
-    ctx.textBaseline = "middle";
-    ctx.lineWidth = 1;
-    ctx.lineJoin = "round";
+    setup(ctx, s.w, s.h);
     const text = (t: string, x: number, y: number, color: string) => {
       ctx.fillStyle = color;
       ctx.fillText(t, x, y + SLAB_H / 2 + 1);
     };
-    // stripes stay on the slab's face, inside its outline
-    const onFace = (y: number, draw: () => void) => {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(LEFT + 0.5, y + 0.5, hx - LEFT - 1, SLAB_H - 1);
-      ctx.clip();
-      draw();
-      ctx.restore();
-    };
-    const stripe = (x: number, y: number, partition: number) =>
-      ctx.fillRect(x, y + partition * ROW_H + 1.5, STRIPE, ROW_H - 3);
-
     lanes.forEach((l, i) => {
       const y = 4.5 + i * (LANE_H + LANE_GAP);
-      slab(y, hx, l.color);
-      onFace(y, () => {
+      slab(ctx, LEFT, hx, y, l.color, colors["--ink"]);
+      onFace(ctx, LEFT, hx, y, () => {
         l.parts.forEach((p, n) => {
           const waiting = p.ev[p.next];
-          // the stretch not consumed yet, tinted, from the consumer's offset to the end
-          if (waiting) {
-            const x = xOf(waiting.t) - STRIPE - 3;
-            const top = y + n * ROW_H;
-            ctx.fillStyle = l.color;
-            ctx.globalAlpha = 0.14;
-            ctx.fillRect(x, top, hx - x, ROW_H);
-            ctx.globalAlpha = 1;
-            ctx.fillStyle = colors["--ink"];
-            ctx.fillRect(x - 1, top, 2, ROW_H);
-          }
+          if (waiting) waitingStretch(ctx, xOf(waiting.t) - STRIPE - 3, hx, y, n, l.color, colors["--ink"]);
           for (const e of p.ev) {
             const failing = e.tries > 0 && !e.done;
             ctx.fillStyle = failing ? red : l.color;
             ctx.globalAlpha = failing ? 0.7 + 0.3 * Math.sin(simT * 18) : e.done ? 0.35 : 1;
-            stripe(xOf(e.t) - STRIPE, y, n);
+            stripe(ctx, xOf(e.t) - STRIPE, y, n, STRIPE);
           }
         });
       });
@@ -174,10 +124,10 @@ export default function mountEventLog(root: HTMLElement) {
 
     // dead letters stay until someone deals with them, so they queue up from the left
     const y = 4.5 + lanes.length * (LANE_H + LANE_GAP);
-    slab(y, hx, red);
-    onFace(y, () => {
+    slab(ctx, LEFT, hx, y, red, colors["--ink"]);
+    onFace(ctx, LEFT, hx, y, () => {
       ctx.fillStyle = red;
-      dead.forEach((partition, i) => stripe(LEFT + 4 + i * (STRIPE + 3), y, partition));
+      dead.forEach((partition, i) => stripe(ctx, LEFT + 4 + i * (STRIPE + 3), y, partition, STRIPE));
     });
     text("dlq", 0, y, red);
     text(String(dead.length), hx + 14, y, dead.length ? red : colors["--muted"]);
