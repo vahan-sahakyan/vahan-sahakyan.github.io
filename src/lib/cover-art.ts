@@ -5,9 +5,11 @@ import { iso, line, poly, type P } from "./iso";
 
 type Kind = "top" | "left" | "right" | "line" | "dash" | "mark";
 export type Shape = { d: string; kind: Kind; accent?: boolean };
+// a callout: a leader from a point in the scene to a spot in the drawing, with the text above, below or right of it
+type Label = { text: string; from: [number, number, number]; to: P; side: "up" | "down" | "right" };
 type Box = { x: number; y: number; z: number; w: number; d: number; h: number; accent?: boolean; slats?: number };
 
-function scene() {
+export function scene() {
   const shapes: Shape[] = [];
   const seen: P[] = [];
   const p = (x: number, y: number, z: number) => {
@@ -29,12 +31,24 @@ function scene() {
     if (slats) seg([X, y + d / 2, z], [X, y + d / 2, Z], "line", accent);
   }
 
-  const viewBox = (pad: number) => {
-    const [xs, ys] = [seen.map((q) => q[0]), seen.map((q) => q[1])];
-    const [l, t] = [Math.min(...xs) - pad, Math.min(...ys) - pad];
-    return [l, t, Math.max(...xs) + pad - l, Math.max(...ys) + pad - t].map(Math.round).join(" ");
+  // an upright drum centered on x, y
+  const drum = (x: number, y: number, z: number, r: number, h: number, accent = false) => {
+    const [rx, ry] = [r * 1.225, r * 0.707];
+    const [[cx, bottom], [, top]] = [p(x, y, z), p(x, y, z + h)];
+    seen.push([cx - rx, bottom + ry], [cx + rx, top - ry]);
+    const arc = (sweep: number, to: number) => `A${rx},${ry} 0 0 ${sweep} ${to},`;
+    shapes.push({ d: `M${cx - rx},${top}V${bottom}${arc(0, cx + rx)}${bottom}V${top}Z`, kind: "left", accent });
+    shapes.push({ d: `M${cx - rx},${top}${arc(1, cx + rx)}${top}${arc(1, cx - rx)}${top}Z`, kind: "top", accent });
   };
-  return { shapes, box, seg, face, viewBox };
+
+  // the drawing's box: left, top, width, height
+  const bounds = (pad: number, extra: P[] = []) => {
+    const all = [...seen, ...extra];
+    const [xs, ys] = [all.map((q) => q[0]), all.map((q) => q[1])];
+    const [l, t] = [Math.min(...xs) - pad, Math.min(...ys) - pad];
+    return [l, t, Math.max(...xs) + pad - l, Math.max(...ys) + pad - t].map(Math.round);
+  };
+  return { shapes, box, seg, face, drum, bounds };
 }
 
 // an append-only log: writers behind it, readers in front, one event copied to each reader
@@ -92,7 +106,39 @@ function codeInspect() {
 
 const scenes: Record<CaseStudy["id"], () => ReturnType<typeof scene>> = { dsn, waybill, "code-inspect": codeInspect };
 
-export function coverArt(id: CaseStudy["id"]) {
+const labels: Record<CaseStudy["id"], Label[]> = {
+  dsn: [
+    { text: "Append-only log", from: [14, 32, 26], to: [-16, -62], side: "up" },
+    { text: "Services publish", from: [92, -94, 48], to: [161, -104], side: "up" },
+    { text: "Independent consumers", from: [58, 190, 24], to: [-114, 222], side: "down" },
+  ],
+  waybill: [
+    { text: "Duty paid, released", from: [346, 89, 170], to: [222, -62], side: "up" },
+    { text: "Held until duty is settled", from: [66, 116, 27], to: [-43, 222], side: "down" },
+  ],
+  "code-inspect": [
+    { text: "Code in review", from: [250, 0, 156], to: [250, -31], side: "right" },
+    { text: "Kafka events", from: [250, 0, 82], to: [250, 43], side: "right" },
+    { text: "MySQL", from: [250, 0, 8], to: [250, 117], side: "right" },
+  ],
+};
+
+export function coverArt(id: CaseStudy["id"], labelled = false) {
   const s = scenes[id]();
-  return { shapes: s.shapes, viewBox: s.viewBox(4) };
+  if (!labelled) return { shapes: s.shapes, box: s.bounds(4), callouts: [] };
+  // room for the text itself, which is html and keeps its size when the drawing scales
+  const room = labels[id].map(({ to: [x, y], side }): P => (side === "right" ? [x + 130, y] : [x, y + (side === "up" ? -26 : 26)]));
+  const box = s.bounds(4, room);
+  const callouts = labels[id].map((l) => {
+    const from = iso(0, 0)(...l.from);
+    return {
+      text: l.text,
+      side: l.side,
+      from,
+      d: line(from, l.to),
+      left: ((l.to[0] - box[0]) / box[2]) * 100,
+      top: ((l.to[1] - box[1]) / box[3]) * 100,
+    };
+  });
+  return { shapes: s.shapes, box, callouts };
 }

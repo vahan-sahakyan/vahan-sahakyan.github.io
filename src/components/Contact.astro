@@ -169,16 +169,29 @@ const rows = [
     margin-top: 6px;
   }
 
+  /* the resume card goes under the rows, as wide as they are */
   @media (max-width: 900px) {
-    .contact-top,
+    .contact-top {
+      gap: 32px;
+    }
     .contact-grid {
       grid-template-columns: minmax(0, 1fr);
     }
-    .contact .flow-art {
-      max-width: 440px;
+    .cv {
+      flex-direction: row-reverse;
+      gap: 24px;
+    }
+    .cv-title {
+      margin-top: 0;
+    }
+  }
+  @media (max-width: 640px) {
+    .contact-top {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 40px;
     }
     .cv {
-      max-width: 440px;
+      flex-direction: column;
     }
   }
   @media (max-width: 560px) {

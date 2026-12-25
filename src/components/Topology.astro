@@ -1,21 +1,22 @@
 ---
 import { graphs, legend } from "../data/topology";
 import { layout, VARIANTS, NODE_H } from "../lib/topology-layout";
+import { slab } from "../lib/iso";
 import EventLog from "./EventLog.astro";
 
-type Props = { id: "dsn" | "waybill" | "code-inspect"; title: string; label: string; eventLog?: boolean };
-const { id, title, label, eventLog } = Astro.props;
+type Props = { id: "dsn" | "waybill" | "code-inspect"; label: string; eventLog?: boolean };
+const { id, label, eventLog } = Astro.props;
 
 const graph = graphs[id];
 const variants = VARIANTS.map((v) => layout(graph, v));
-const kinds = [...new Set(graph.links.map((l) => l.kind))];
+const mainNodes = new Set(graph.main.flat());
 // node details live once here, not on each layout variant's nodes
 const details = Object.fromEntries(graph.nodes.map((n) => [n.id, { name: n.name, runtime: n.runtime, data: n.data, pattern: n.pattern }]));
 const serviceLabel = { dsn: "Go service", waybill: "Java service", "code-inspect": "Service" }[id];
 const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel : text);
 ---
 
-<div class="topo is-path" data-topo={id} aria-label={label} role="group">
+<div class={`topo topo-of-${id} is-path`} data-topo={id} aria-label={label} role="group">
   <div class="topo-bar">
     <div class="topo-filters" role="group" aria-label="Edge filter">
       {
@@ -38,7 +39,7 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
       variants.map((v) => (
         <svg class={`topo-svg topo-${v.id}`} viewBox={`0 0 ${v.W} ${v.H}`} role="group" aria-label={label} data-variant={v.id}>
           <defs>
-            {[...kinds, "main-req"].map((k) => (
+            {["base", "main"].map((k) => (
               <marker
                 id={`ta-${id}-${v.id}-${k}`}
                 class={`topo-arrow topo-arrow-${k}`}
@@ -63,23 +64,30 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
                   data-s={l.source}
                   data-t={l.target}
                   data-kind={l.kind}
-                  marker-end={`url(#ta-${id}-${v.id}-${l.main && l.kind === "req" ? "main-req" : l.kind})`}
+                  marker-end={`url(#ta-${id}-${v.id}-${l.main ? "main" : "base"})`}
                 />
               ))}
             </g>
             <g>
               {v.nodes.map((n) => (
                 <g
-                  class={`topo-node topo-node-${n.group}`}
+                  class:list={["topo-node", `topo-node-${n.group}`, { "is-main": mainNodes.has(n.id), "is-hub": n.id === graph.hub }]}
                   transform={`translate(${n.x},${n.y})`}
                   tabindex="0"
                   role="button"
                   aria-label={`${n.name}: ${n.runtime}`}
                   data-id={n.id}
                 >
-                  <rect class="topo-base" x={-n.w / 2} y={-NODE_H / 2} width={n.w} height={NODE_H} rx="4" />
-                  <rect class="topo-box" x={-n.w / 2} y={-NODE_H / 2} width={n.w} height={NODE_H} rx="4" />
-                  {v.id !== "narrow" && <circle cx={-n.w / 2 + 14} r="3.5" />}
+                  <path class="topo-base" d={slab(n.w, NODE_H).outline} />
+                  <path class="topo-under" d={slab(n.w, NODE_H).under} />
+                  <path class="topo-side" d={slab(n.w, NODE_H).side} />
+                  <rect class="topo-box" x={-n.w / 2} y={-NODE_H / 2} width={n.w} height={NODE_H} />
+                  {v.id !== "narrow" &&
+                    (n.group === "store" ? (
+                      <rect class="topo-mark" x={-n.w / 2 + 11} y="-3.5" width="7" height="7" />
+                    ) : (
+                      <circle class="topo-mark" cx={-n.w / 2 + 14.5} r="3.5" />
+                    ))}
                   <text x={v.id === "narrow" ? 0 : -n.w / 2 + 24} dy="0.35em" text-anchor={v.id === "narrow" ? "middle" : "start"}>
                     {n.label}
                   </text>
@@ -92,14 +100,6 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
     }
   </div>
 
-  <div class="topo-card" aria-live="polite">
-    <p class="topo-card-title">{title}</p>
-    <p>
-      <span class="topo-hint-mouse">The main path is highlighted. Hover a node to trace its edges, drag to pan, Ctrl/Cmd + scroll to zoom.</span>
-      <span class="topo-hint-touch">The main path is highlighted. Tap a node to trace its edges, pinch with two fingers to zoom.</span>
-    </p>
-  </div>
-
   <ul class="topo-legend">
     {
       legend.map(([g, text]) => (
@@ -109,7 +109,16 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
         </li>
       ))
     }
+    <li class="topo-legend-line"><svg width="22" height="6"><path d="M0,3H22" /></svg>Call or query</li>
+    <li class="topo-legend-line"><svg width="22" height="6"><path d="M0,3H22" stroke-dasharray="5 4" /></svg>Event</li>
   </ul>
+
+  <div class="topo-card" aria-live="polite">
+    <p>
+      <span class="topo-hint-mouse">The main path is highlighted. Hover a node to trace its edges, drag to pan, Ctrl/Cmd + scroll to zoom.</span>
+      <span class="topo-hint-touch">The main path is highlighted. Tap a node to trace its edges, pinch with two fingers to zoom.</span>
+    </p>
+  </div>
 
   <script type="application/json" data-topo-nodes set:html={JSON.stringify(details)} />
 
@@ -120,17 +129,24 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
   .topo {
     --topo-fg: var(--ink);
     --topo-muted: var(--muted);
-    --topo-line: var(--line-strong);
+    --topo-accent: #3446f0;
+    --topo-paper: #efeeea;
+    --topo-line: #8f8d86;
     --topo-border: var(--line);
     container-type: inline-size;
     position: relative;
     padding: clamp(14px, 2vw, 24px);
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
-    background:
-      radial-gradient(circle at 1px 1px, var(--dots) 1px, transparent 0) 0 0 / 20px 20px,
-      var(--bg);
+    background: var(--surface);
     color: var(--ink);
+  }
+  /* the cover colors, dark enough for white text */
+  .topo-of-waybill {
+    --topo-accent: #c2470f;
+  }
+  .topo-of-code-inspect {
+    --topo-accent: #0f7a55;
   }
   .topo-bar {
     display: flex;
@@ -162,9 +178,9 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
     border-color: var(--line-strong);
   }
   .topo button[aria-pressed="true"] {
-    color: var(--on-accent);
-    border-color: var(--accent);
-    background: var(--accent);
+    color: var(--surface);
+    border-color: var(--ink);
+    background: var(--ink);
   }
   .topo-zoom button {
     min-width: 32px;
@@ -175,9 +191,11 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
   }
 
   .topo-stage {
-    margin-block: 20px;
+    margin-block: 16px;
+    padding: clamp(8px, 2cqi, 24px);
     overflow: hidden;
-    border-radius: var(--radius);
+    border-radius: var(--radius-sm);
+    background: var(--topo-paper);
   }
   .topo-svg {
     display: none;
@@ -220,19 +238,12 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
     transition: opacity var(--dur-sm);
   }
   .topo-link-event {
-    stroke: var(--c-stream);
     stroke-dasharray: 5 4;
-  }
-  .topo-link-store {
-    stroke: var(--c-store);
-    opacity: 0.5;
   }
   .topo-link-infra,
   .topo-link-telemetry,
   .topo-link-deploy {
-    stroke: var(--c-infra);
-    stroke-dasharray: 2 3;
-    opacity: 0.6;
+    stroke-dasharray: 1.5 3;
   }
   /* telemetry and deploy edges only show through a filter or a focused node */
   .topo-link-telemetry,
@@ -244,24 +255,13 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
     pointer-events: none;
   }
   .topo-link.is-shown {
-    opacity: 0.6;
+    opacity: 0.75;
   }
   .topo-arrow path {
     fill: var(--topo-line);
   }
-  .topo-arrow-main-req path {
-    fill: var(--c-edge);
-  }
-  .topo-arrow-event path {
-    fill: var(--c-stream);
-  }
-  .topo-arrow-store path {
-    fill: var(--c-store);
-  }
-  .topo-arrow-infra path,
-  .topo-arrow-telemetry path,
-  .topo-arrow-deploy path {
-    fill: var(--c-infra);
+  .topo-arrow-main path {
+    fill: var(--topo-accent);
   }
   @media (prefers-reduced-motion: no-preference) {
     .topo-link-event {
@@ -282,22 +282,61 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
     outline: none;
     transition: opacity var(--dur-sm);
   }
-  /* opaque box under the tinted one, so edges passing behind don't show through */
+  /* filled with the background, so lines never show through a dimmed box */
   .topo-base {
-    fill: var(--surface);
+    fill: var(--topo-paper);
+  }
+  .topo-box,
+  .topo-under,
+  .topo-side {
+    stroke: var(--ink);
+    stroke-width: 1.1;
+    stroke-linejoin: round;
+    transition:
+      fill var(--dur-sm),
+      opacity var(--dur-sm);
   }
   .topo-box {
-    fill: var(--topo-c);
-    fill-opacity: 0.05;
-    stroke: var(--topo-c);
-    stroke-opacity: 0.55;
-    stroke-width: 1.2;
-    transition:
-      fill-opacity var(--dur-sm),
-      stroke-opacity var(--dur-sm);
+    fill: #fff;
   }
-  .topo-node circle {
-    fill: var(--topo-c);
+  .topo-under {
+    fill: #f7f6f3;
+  }
+  .topo-side {
+    fill: #d3d1c9;
+  }
+  .topo-mark {
+    fill: var(--ink);
+    stroke: var(--ink);
+    stroke-width: 1.2;
+  }
+  .topo-node-edge .topo-mark,
+  .topo-node-infra .topo-mark {
+    fill: none;
+  }
+  .topo-node-infra .topo-mark {
+    stroke-dasharray: 1.6 1.4;
+  }
+  .topo-node-stream .topo-mark {
+    fill: var(--topo-accent);
+    stroke: var(--topo-accent);
+  }
+  /* the one box everything goes through */
+  .topo-node.is-hub .topo-box {
+    fill: var(--topo-accent);
+  }
+  .topo-node.is-hub .topo-under {
+    fill: color-mix(in srgb, var(--topo-accent) 80%, #fff);
+  }
+  .topo-node.is-hub .topo-side {
+    fill: color-mix(in srgb, var(--topo-accent) 72%, #000);
+  }
+  .topo-node.is-hub text {
+    fill: #fff;
+  }
+  .topo-node.is-hub .topo-mark {
+    fill: #fff;
+    stroke: #fff;
   }
   .topo-node text {
     fill: var(--ink);
@@ -307,53 +346,35 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
   .topo-wide .topo-node text {
     font-size: 13px;
   }
-  .topo-node:hover .topo-box,
-  .topo-node:focus-visible .topo-box,
-  .topo-node.is-on .topo-box {
-    fill-opacity: 0.14;
-    stroke-opacity: 1;
+  .topo-node:not(.is-hub):hover .topo-box,
+  .topo-node:not(.is-hub):focus-visible .topo-box {
+    fill: color-mix(in srgb, var(--topo-accent) 14%, #fff);
   }
   .topo-node:focus-visible .topo-box {
     stroke-width: 2.5;
   }
-  .topo-node-edge {
-    --topo-c: var(--c-edge);
-    --c: var(--c-edge);
-  }
-  .topo-node-service {
-    --topo-c: var(--c-service);
-    --c: var(--c-service);
-  }
-  .topo-node-stream {
-    --topo-c: var(--c-stream);
-    --c: var(--c-stream);
-  }
-  .topo-node-store {
-    --topo-c: var(--c-store);
-    --c: var(--c-store);
-  }
-  .topo-node-infra {
-    --topo-c: var(--c-infra);
-    --c: var(--c-infra);
-  }
-  /* by default one path leads and the rest of the system stays in the background */
-  .topo.is-path .topo-svg:not(.has-focus) .topo-link {
-    opacity: 0.22;
-  }
-  .topo.is-path .topo-svg:not(.has-focus) .topo-link-telemetry,
-  .topo.is-path .topo-svg:not(.has-focus) .topo-link-deploy {
+  /* by default only the main path is drawn; boxes off it stay as a quiet backdrop */
+  .topo.is-path .topo-svg:not(.has-focus) .topo-link:not(.is-main) {
     opacity: 0;
   }
-  .topo.is-path .topo-svg:not(.has-focus) .topo-link.is-main {
-    opacity: 1;
+  .topo.is-path .topo-svg:not(.has-focus) .topo-node:not(.is-main) > :not(.topo-base) {
+    opacity: 0.45;
+  }
+  .topo-link.is-main {
+    stroke: var(--topo-accent);
     stroke-width: 2;
   }
-  .topo-link-req.is-main {
-    stroke: var(--c-edge);
+  .topo-link.is-main:not(.is-hidden) {
+    opacity: 1;
   }
-  .topo-svg.has-focus .topo-node:not(.is-on),
+  .topo-svg.has-focus .topo-node:not(.is-on) > :not(.topo-base) {
+    opacity: 0.25;
+  }
   .topo-svg.has-focus .topo-link:not(.is-on):not(.is-hidden) {
     opacity: 0.12;
+  }
+  .topo.is-path .topo-svg.has-focus .topo-link:not(.is-on) {
+    opacity: 0;
   }
   .topo-svg.has-focus .topo-link.is-on {
     opacity: 1;
@@ -361,15 +382,25 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
   }
 
   .topo-card {
-    min-height: 96px;
-    margin-top: 12px;
-    padding: 14px 16px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--surface);
+    /* room for a box's details, so hovering never moves the page */
+    min-height: 72px;
+    margin-top: 14px;
     font-size: 0.875rem;
     line-height: 1.55;
     color: var(--muted);
+  }
+  /* data and pattern share a line where there is room */
+  @container (min-width: 860px) {
+    .topo-card {
+      display: flex;
+      flex-wrap: wrap;
+      align-content: start;
+      column-gap: 40px;
+      min-height: 48px;
+    }
+    .topo-card-title {
+      flex: 0 0 100%;
+    }
   }
   .topo-card-title {
     margin-bottom: 4px;
@@ -406,5 +437,35 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
     display: inline-flex;
     align-items: center;
     gap: 7px;
+  }
+  .topo-legend .dot {
+    width: 8px;
+    height: 8px;
+    border: 1.2px solid var(--ink);
+    background: var(--ink);
+  }
+  .topo-legend .topo-node-edge .dot,
+  .topo-legend .topo-node-infra .dot {
+    background: none;
+  }
+  .topo-legend .topo-node-infra .dot {
+    border-style: dotted;
+  }
+  .topo-legend .topo-node-stream .dot {
+    border-color: var(--topo-accent);
+    background: var(--topo-accent);
+  }
+  .topo-legend .topo-node-store .dot {
+    border-radius: 0;
+  }
+  .topo-legend-line path {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  /* the narrow drawing has no marks in its boxes */
+  @container (max-width: 559px) {
+    .topo-legend li:not(.topo-legend-line) {
+      display: none;
+    }
   }
 </style>

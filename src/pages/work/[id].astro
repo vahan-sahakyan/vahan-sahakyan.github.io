@@ -42,7 +42,13 @@ const { study: s, next } = Astro.props;
             }
           </div>
         </div>
-        <Cover id={s.id} />
+        <Cover id={s.id} labelled />
+        <div class="case-result">
+          <h2>Result</h2>
+          <ul>
+            {s.result.map((r) => <li>{r}</li>)}
+          </ul>
+        </div>
       </div>
     </section>
 
@@ -57,17 +63,11 @@ const { study: s, next } = Astro.props;
             <h2>Architecture</h2>
             <p>{s.architecture}</p>
           </div>
-          <div data-reveal>
-            <h2>Result</h2>
-            <ul class="case-result">
-              {s.result.map((r) => <li>{r}</li>)}
-            </ul>
-          </div>
         </div>
 
         <h2 class="h3 case-graph-title" data-reveal>{s.graphTitle}</h2>
         <div data-reveal>
-          <Topology id={s.id} title={s.graphTitle} label={s.graphLabel} eventLog={s.eventLog} />
+          <Topology id={s.id} label={s.graphLabel} eventLog={s.eventLog} />
         </div>
 
         <a class="case-next card" href={`/work/${next.id}/`} data-reveal>
@@ -87,12 +87,9 @@ const { study: s, next } = Astro.props;
   }
   .case-hero-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 40px clamp(24px, 4vw, 56px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(36px, 4vw, 56px) clamp(32px, 6vw, 88px);
     align-items: center;
-  }
-  .case-hero .cover {
-    border-radius: var(--radius);
   }
   .case-intro {
     display: grid;
@@ -120,7 +117,7 @@ const { study: s, next } = Astro.props;
     padding-block: clamp(40px, 6vw, 80px) clamp(64px, 8vw, 112px);
   }
   .case-pra {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     border-radius: var(--radius);
     overflow: hidden;
   }
@@ -134,21 +131,26 @@ const { study: s, next } = Astro.props;
     letter-spacing: -0.015em;
   }
   .case-result {
+    grid-column: 1 / -1;
+  }
+  .case-result ul {
     display: grid;
-    gap: 8px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0 24px;
+  }
+  .case-result h2 {
+    padding-bottom: 12px;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    font-weight: 400;
+    letter-spacing: 0;
   }
   .case-result li {
-    position: relative;
-    padding-left: 16px;
-  }
-  .case-result li::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0.75em;
-    width: 7px;
-    height: 1px;
-    background: var(--ink);
+    padding-block: 14px;
+    border-top: 1px solid var(--line);
+    color: var(--ink);
+    font-size: 1rem;
+    line-height: 1.45;
   }
   .case-graph-title {
     margin: clamp(48px, 6vw, 80px) 0 20px;
@@ -186,6 +188,17 @@ const { study: s, next } = Astro.props;
   @media (max-width: 900px) {
     .case-hero-grid,
     .case-pra {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .case-hero .cover {
+      width: min(100%, 520px);
+    }
+    .case-result ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 640px) {
+    .case-result ul {
       grid-template-columns: minmax(0, 1fr);
     }
   }

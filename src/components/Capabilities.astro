@@ -1,50 +1,48 @@
 ---
 import SectionHead from "./SectionHead.astro";
 import StackTable from "./StackTable.astro";
-import { capabilities } from "../data/capabilities";
+import { capabilities, leadership, toolkit } from "../data/capabilities";
+import { capabilityArt } from "../lib/capability-art";
 
-// 32px line icons, one per area
-const icons: Record<string, string> = {
-  distributed: "M7 8a3 3 0 1 0 0-.01M25 8a3 3 0 1 0 0-.01M16 26a3 3 0 1 0 0-.01M10 8h12M8.5 10.6l6 12.6M23.5 10.6l-6 12.6",
-  streaming: "M3 9h18M3 16h26M3 23h14M19 6l3 3-3 3M26 13l3 3-3 3M14 20l3 3-3 3",
-  cloud: "M16 3l11 6.5v13L16 29 5 22.5v-13zM16 12a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM16 3v9M16 20v9M5 9.5l7.5 4.5M19.5 18l7.5 4.5M27 9.5L19.5 14M12.5 18L5 22.5",
-  data: "M6 8c0-2.2 4.5-4 10-4s10 1.8 10 4-4.5 4-10 4S6 10.2 6 8zM6 8v16c0 2.2 4.5 4 10 4s10-1.8 10-4V8M6 16c0 2.2 4.5 4 10 4s10-1.8 10-4",
-  languages: "M11 9l-7 7 7 7M21 9l7 7-7 7M18 5l-4 22",
-  observability: "M4 4v24h24M8 21l6-7 5 4 8-10",
-  leadership: "M9 4v24M9 18c0-6 14-4 14-10M23 4a3 3 0 1 0 0 .01M9 28a3 3 0 1 0 0 .01",
-};
+const cards = capabilities.map((c) => ({ ...c, art: capabilityArt(c.id) }));
 ---
 
 <section class="section blue lands caps" id="capabilities" aria-labelledby="caps-title">
   <div class="wrap">
-    <SectionHead index="03" label="Capabilities" title="Grouped by" tone="the problems they solve." id="caps-title">
-      <p>Seven areas of work, then the tools behind each project.</p>
+    <SectionHead index="03" label="Capabilities" title="The hard parts" tone="of distributed systems." id="caps-title">
+      <p>Where most of my work goes, and the tools I use for it.</p>
     </SectionHead>
 
-    <ul class="cells caps-grid">
+    <ul class="caps-grid">
       {
-        capabilities.map((c, i) => (
-          <li class:list={["cap", `cap-${c.id}`]} data-reveal>
-            <span class="card-glow" aria-hidden="true" />
-            <div class="cap-top">
-              <svg class="cap-icon" viewBox="0 0 32 32" aria-hidden="true">
-                <path d={icons[c.id]} />
-              </svg>
-              <span class="cap-index mono">{String(i + 1).padStart(2, "0")}</span>
-            </div>
-            <div class="cap-text">
-              <h3 class="h3">{c.area}</h3>
-              <p class="cap-body prose" set:html={c.body} />
-            </div>
-            <ul class="chips" aria-label={`${c.area} tools`}>
-              {c.tools.map((t) => (
-                <li class="chip">{t}</li>
+        cards.map((c) => (
+          <li class="cap" data-reveal>
+            <svg class="cap-art" viewBox={c.art.box.join(" ")} preserveAspectRatio="xMinYMax meet" aria-hidden="true">
+              {c.art.shapes.map((s) => (
+                <path class:list={[`ca-${s.kind}`, { "is-accent": s.accent }]} d={s.d} />
               ))}
-            </ul>
+            </svg>
+            <h3 class="cap-title">{c.title}</h3>
+            <p class="cap-body prose" set:html={c.body} />
           </li>
         ))
       }
     </ul>
+
+    <dl class="toolkit" data-reveal>
+      {
+        Object.entries(toolkit).map(([area, tools]) => (
+          <div>
+            <dt>{area}</dt>
+            <dd>{tools.join(", ")}</dd>
+          </div>
+        ))
+      }
+      <div class="toolkit-lead">
+        <dt>Leadership</dt>
+        <dd>{leadership}</dd>
+      </div>
+    </dl>
 
     <div data-reveal>
       <StackTable />
@@ -54,77 +52,97 @@ const icons: Record<string, string> = {
 
 <style is:global>
   .caps-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-radius: var(--radius);
-    overflow: hidden;
-  }
-  .cap {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-    padding: clamp(22px, 2.6vw, 32px);
-  }
-  .cap-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 18px;
-  }
-  .cap-icon {
-    width: 32px;
-    height: 32px;
-    fill: none;
-    stroke: var(--ink);
-    stroke-width: 1.3;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .cap-index {
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-  }
-  .cap-text {
-    flex: 1;
     display: grid;
-    align-content: start;
-    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(56px, 6vw, 88px) clamp(32px, 6vw, 96px);
+  }
+  .cap-art {
+    width: 100%;
+    height: clamp(150px, 15vw, 210px);
+    margin-bottom: 28px;
+  }
+  .cap-art path {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .cap-art .ca-top {
+    fill: #6b7af7;
+  }
+  .cap-art .ca-left {
+    fill: #4a5bf0;
+  }
+  .cap-art .ca-right {
+    fill: #3344d6;
+  }
+  .cap-art .ca-line {
+    stroke-width: 1;
+    opacity: 0.7;
+  }
+  .cap-art .ca-dash {
+    stroke-dasharray: 3 4;
+  }
+  /* the one white thing in each drawing is what its title is about */
+  .cap-art .is-accent {
+    stroke: var(--blue);
+  }
+  .cap-art .ca-top.is-accent {
+    fill: #fff;
+  }
+  .cap-art .ca-left.is-accent {
+    fill: #e6e9ff;
+  }
+  .cap-art .ca-right.is-accent {
+    fill: #c3caff;
+  }
+  .cap-title {
+    font-size: clamp(1.5rem, 1.2rem + 1.1vw, 2.125rem);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
   }
   .cap-body {
-    max-width: 52ch;
-    font-size: 0.9375rem;
-  }
-  /* leadership closes the grid as one wide row */
-  .cap-leadership {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 28px;
-  }
-  .cap-leadership .cap-top {
-    margin: 0;
-    gap: 16px;
-  }
-  .cap-leadership .cap-index {
-    order: -1;
+    max-width: 46ch;
+    margin-top: 10px;
   }
 
-  @media (max-width: 960px) {
-    .caps-grid {
+  .toolkit {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px clamp(24px, 4vw, 56px);
+    margin-top: clamp(64px, 7vw, 104px);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  .toolkit > div {
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .toolkit dt {
+    margin-bottom: 4px;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .toolkit-lead {
+    grid-column: 1 / -1;
+  }
+
+  @media (max-width: 860px) {
+    .toolkit {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
   @media (max-width: 640px) {
-    .caps-grid {
+    .caps-grid,
+    .toolkit {
       grid-template-columns: minmax(0, 1fr);
     }
-    .cap-leadership {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 18px;
+    .toolkit {
+      gap: 16px;
+    }
+    .cap-art {
+      margin-bottom: 20px;
     }
   }
 </style>

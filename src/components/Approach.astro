@@ -1,16 +1,18 @@
 ---
 import { storyNodes, storyEdges, storySteps, storyViewBox } from "../data/story";
+import { slab, DEPTH } from "../lib/iso";
 
 type Layout = "wide" | "narrow";
 const ARROW = 6;
 // box height and character width per layout, matching the font sizes below
 const NODE_H = { wide: 40, narrow: 34 };
 const CHAR_W = { wide: 9, narrow: 7.8 };
-const width = (label: string, l: Layout) => Math.round(36 + label.length * CHAR_W[l]);
+const width = (label: string, l: Layout) => Math.round((l === "narrow" ? 18 : 36) + label.length * CHAR_W[l]);
 const labelOf = (n: (typeof storyNodes)[number], l: Layout) => (l === "narrow" && n.short) || n.label;
 const byId = Object.fromEntries(storyNodes.map((n) => [n.id, n]));
 
-// cubic edge between node borders; the dominant axis decides which sides connect
+// cubic edge between node borders; the dominant axis decides which sides connect,
+// and on narrow every edge between rows runs top to bottom
 function edgePath(fromId: string, toId: string, l: Layout) {
   const a = byId[fromId];
   const b = byId[toId];
@@ -18,21 +20,22 @@ function edgePath(fromId: string, toId: string, l: Layout) {
   const [bx, by] = b[l];
   const dx = bx - ax;
   const dy = by - ay;
-  if (Math.abs(dx) >= Math.abs(dy)) {
+  if (l === "narrow" ? !dy : Math.abs(dx) >= Math.abs(dy)) {
     const s = Math.sign(dx);
     const sx = ax + (s * width(labelOf(a, l), l)) / 2;
-    const ex = bx - s * (width(labelOf(b, l), l) / 2 + ARROW);
+    const ex = bx - s * (width(labelOf(b, l), l) / 2 + ARROW + (s < 0 ? DEPTH : 0));
     const mx = (sx + ex) / 2;
     return `M${sx},${ay}C${mx},${ay} ${mx},${by} ${ex},${by}`;
   }
   const s = Math.sign(dy);
   const sy = ay + (s * NODE_H[l]) / 2;
-  const ey = by - s * (NODE_H[l] / 2 + ARROW);
+  const ey = by - s * (NODE_H[l] / 2 + ARROW + (s < 0 ? DEPTH : 0));
   const my = (sy + ey) / 2;
   return `M${ax},${sy}C${ax},${my} ${bx},${my} ${bx},${ey}`;
 }
 
-const kinds = ["req", "event", "store", "dlq"] as const;
+// arrowheads for lines at rest, on the current step, and to the dead-letter topic
+const heads = ["rest", "on", "dlq"];
 const layouts: Layout[] = ["wide", "narrow"];
 ---
 
@@ -76,15 +79,15 @@ const layouts: Layout[] = ["wide", "narrow"];
             aria-label="Diagram: client, gateway, posts service and ScyllaDB, Redpanda with a dead-letter topic, four consumers, ClickHouse event store, rebuilder and Valkey feeds"
           >
             <defs>
-              {kinds.map((k) => (
-                <marker id={`sa-${l}-${k}`} class={`sarrow k-${k}`} viewBox="0 0 10 10" refX="4" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse">
+              {heads.map((k) => (
+                <marker id={`sa-${l}-${k}`} class={`sarrow sarrow-${k}`} viewBox="0 0 10 10" refX="4" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse">
                   <path d="M0,0L10,5L0,10z" />
                 </marker>
               ))}
             </defs>
             <g class="sedges">
               {storyEdges.map((e) => (
-                <path class={`sedge k-${e.kind}`} data-edge={e.id} d={edgePath(e.from, e.to, l)} marker-end={`url(#sa-${l}-${e.kind})`} />
+                <path class={`sedge k-${e.kind}`} data-edge={e.id} d={edgePath(e.from, e.to, l)} style={`--on:url(#sa-${l}-${e.kind === "dlq" ? "dlq" : "on"});--rest:url(#sa-${l}-rest)`} />
               ))}
             </g>
             <g class="spackets" data-packets />
@@ -92,11 +95,20 @@ const layouts: Layout[] = ["wide", "narrow"];
               {storyNodes.map((n) => {
                 const label = labelOf(n, l);
                 const w = width(label, l);
+                const box = slab(w, NODE_H[l]);
                 return (
                   <g class={`snode g-${n.group}`} data-node={n.id} transform={`translate(${n[l][0]},${n[l][1]})`}>
-                    <rect x={-w / 2} y={-NODE_H[l] / 2} width={w} height={NODE_H[l]} rx="4" />
-                    <circle cx={-w / 2 + 16} r="4" />
-                    <text x={-w / 2 + 27} dy="0.35em">
+                    <path class="sbase" d={box.outline} />
+                    <path class="sunder" d={box.under} />
+                    <path class="sside" d={box.side} />
+                    <rect class="sbox" x={-w / 2} y={-NODE_H[l] / 2} width={w} height={NODE_H[l]} />
+                    {l === "wide" &&
+                      (n.group === "store" ? (
+                        <rect class="smark" x={-w / 2 + 12} y="-4" width="8" height="8" />
+                      ) : (
+                        <circle class="smark" cx={-w / 2 + 16} r="4" />
+                      ))}
+                    <text x={l === "wide" ? -w / 2 + 27 : 0} dy="0.35em" text-anchor={l === "wide" ? "start" : "middle"}>
                       {label}
                     </text>
                   </g>
@@ -108,10 +120,9 @@ const layouts: Layout[] = ["wide", "narrow"];
       }
       <p class="story-caption" aria-live="polite" data-story-caption>{storySteps[0].body}</p>
       <figcaption class="story-legend">
-        <span><i class="k-req"></i>Request</span>
-        <span><i class="k-event"></i>Event</span>
-        <span><i class="k-store"></i>Data</span>
-        <span><i class="k-dlq"></i>Dead letter</span>
+        <span><svg width="22" height="6"><path d="M0,3H22" /></svg>Call or query</span>
+        <span><svg width="22" height="6"><path d="M0,3H22" stroke-dasharray="5 4" /></svg>Event</span>
+        <span class="k-dlq"><svg width="22" height="6"><path d="M0,3H22" stroke-dasharray="5 4" /></svg>Dead letter</span>
       </figcaption>
     </figure>
   </div>
@@ -198,17 +209,10 @@ const layouts: Layout[] = ["wide", "narrow"];
     display: block;
   }
 
-  /* ---------- visual panel, on the section's own color ---------- */
+  /* ---------- the drawing, straight on the section's own color ---------- */
   .story-fig {
-    --k-req: var(--c-edge);
-    --k-event: var(--c-stream);
-    --k-store: var(--c-store);
-    --k-dlq: var(--c-dlq);
+    --k: #3446f0;
     position: relative;
-    padding: clamp(18px, 2.4vw, 28px);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
   }
   .story-fig-cap {
     margin-bottom: 14px;
@@ -223,47 +227,61 @@ const layouts: Layout[] = ["wide", "narrow"];
   .story-narrow {
     display: none;
   }
-  .k-req {
-    --k: var(--k-req);
-  }
-  .k-event {
-    --k: var(--k-event);
-  }
-  .k-store {
-    --k: var(--k-store);
-  }
-  .k-dlq {
-    --k: var(--k-dlq);
+  /* a failed message is the one thing not in the accent color */
+  .k-dlq,
+  .g-dlq {
+    --k: var(--c-dlq);
   }
   .sedge {
     fill: none;
-    stroke: var(--k);
+    stroke: #8f8d86;
     stroke-width: 1.4;
-    opacity: 0.75;
-    transition:
-      stroke var(--dur-md) var(--ease-out),
-      opacity var(--dur-md) var(--ease-out);
+    marker-end: var(--rest);
   }
   .sarrow path {
+    fill: #8f8d86;
+  }
+  .sarrow-on path {
     fill: var(--k);
+  }
+  .sarrow-dlq path {
+    fill: var(--c-dlq);
   }
   .sedge.k-event,
   .sedge.k-dlq {
     stroke-dasharray: 5 4;
   }
-  .snode {
-    transition: opacity var(--dur-md) var(--ease-out);
+  /* filled with the background, so lines never show through a dimmed box */
+  .sbase {
+    fill: var(--bg-2);
   }
-  .snode rect {
-    fill: var(--surface);
-    stroke: var(--line-strong);
-    stroke-width: 1;
-    transition:
-      stroke var(--dur-md) var(--ease-out),
-      fill var(--dur-md) var(--ease-out);
+  .sbox,
+  .sunder,
+  .sside {
+    stroke: var(--ink);
+    stroke-width: 1.2;
+    stroke-linejoin: round;
   }
-  .snode circle {
-    fill: var(--c);
+  .sbox {
+    fill: #fff;
+  }
+  .sunder {
+    fill: #f7f6f3;
+  }
+  .sside {
+    fill: #d3d1c9;
+  }
+  .smark {
+    fill: var(--ink);
+    stroke: var(--ink);
+    stroke-width: 1.3;
+  }
+  .g-edge .smark {
+    fill: none;
+  }
+  .g-dlq .smark {
+    fill: var(--k);
+    stroke: var(--k);
   }
   .snode text {
     fill: var(--ink);
@@ -273,25 +291,38 @@ const layouts: Layout[] = ["wide", "narrow"];
   .story-wide .snode text {
     font-size: 15px;
   }
+  .snode.g-stream .sbox {
+    fill: var(--k);
+  }
+  .snode.g-stream .sunder {
+    fill: color-mix(in srgb, var(--k) 80%, #fff);
+  }
+  .snode.g-stream .sside {
+    fill: color-mix(in srgb, var(--k) 72%, #000);
+  }
+  .snode.g-stream text {
+    fill: #fff;
+  }
+  .snode.g-stream .smark {
+    fill: #fff;
+    stroke: #fff;
+  }
   .story-svg .spackets circle {
     fill: var(--k);
   }
-  .story.is-live .snode {
-    opacity: 0.8;
+  .snode > * {
+    transition: opacity var(--dur-md) var(--ease-out);
   }
-  .story.is-live .snode.is-on {
-    opacity: 1;
+  .story.is-live .snode:not(.is-on) > :not(.sbase) {
+    opacity: 0.4;
   }
-  .story.is-live .snode.is-on rect {
-    stroke: var(--c);
-    fill: color-mix(in srgb, var(--c) 10%, var(--surface));
-  }
-  .story.is-live .sedge {
-    opacity: 0.5;
+  .story.is-live .sedge:not(.is-on) {
+    opacity: 0.6;
   }
   .story.is-live .sedge.is-on {
-    opacity: 1;
+    stroke: var(--k);
     stroke-width: 2.4;
+    marker-end: var(--on);
   }
   @media (prefers-reduced-motion: no-preference) {
     .story.is-live .sedge.is-on.k-event,
@@ -317,10 +348,12 @@ const layouts: Layout[] = ["wide", "narrow"];
     align-items: center;
     gap: 8px;
   }
-  .story-legend i {
-    width: 14px;
-    height: 2px;
-    background: var(--k);
+  .story-legend path {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  .story-legend .k-dlq path {
+    stroke: var(--k);
   }
 
   /* ---------- tablets and phones: diagram first, steps as swipeable cards ---------- */

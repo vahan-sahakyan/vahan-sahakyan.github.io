@@ -22,8 +22,8 @@ export function initMotion() {
   blockReveals();
   counters();
   landings();
-  // opening a role moves everything below it
-  document.querySelector(".roles")?.addEventListener("toggle", () => ScrollTrigger.refresh(), true);
+  // opening a role or the project table moves everything below it
+  document.addEventListener("toggle", () => ScrollTrigger.refresh(), true);
   heroCorners();
   footerRise();
   flows();

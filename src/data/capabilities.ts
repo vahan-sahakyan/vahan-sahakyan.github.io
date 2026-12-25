@@ -7,60 +7,46 @@ export const stats = [
 ];
 
 export type Capability = {
-  id: string;
-  area: string;
+  id: "sync" | "store" | "ship" | "observe";
+  title: string;
   // inline html, for the one link
   body: string;
-  tools: string[];
-  wide?: boolean;
 };
 
 export const capabilities: Capability[] = [
   {
-    id: "distributed",
-    area: "Distributed Systems",
-    body: 'Microservices, event-driven patterns (Kafka/Redpanda), CQRS and event sourcing, in production and in an <a href="https://github.com/vahan-sahakyan/distributed-social-network" target="_blank" rel="noopener">open-source POC</a> with 10+ services.',
-    tools: ["Microservices", "CQRS", "Event sourcing", "Transactional outbox", "gRPC"],
-    wide: true,
+    id: "sync",
+    title: "Keep services in sync",
+    body: 'Event-driven microservices with idempotent consumers, retries and dead-letter queues. In production, and in an <a href="https://github.com/vahan-sahakyan/distributed-social-network" target="_blank" rel="noopener">open-source POC</a> with 10+ services.',
   },
   {
-    id: "streaming",
-    area: "Event Streaming",
-    body: "Kafka-compatible brokers with async consumers: idempotent handlers, retries with backoff, dead-letter queues, and alerts on consumer lag.",
-    tools: ["Kafka", "Redpanda", "Pub/Sub"],
+    id: "store",
+    title: "Pick the right store",
+    body: "MongoDB at Forbes, ScyllaDB for time-series, ClickHouse for event stores. The workload decides, not habit.",
   },
   {
-    id: "cloud",
-    area: "Cloud & Kubernetes",
-    body: "Multi-tenant prod/staging/dev isolation, GitOps provisioning with ArgoCD and Argo Events, Gateway API.",
-    tools: ["Kubernetes", "GCP", "AWS", "ArgoCD", "Argo Events", "Helm"],
+    id: "ship",
+    title: "Ship without drama",
+    body: "GitOps with ArgoCD and Argo Events on Kubernetes, with prod, staging and dev kept apart.",
   },
   {
-    id: "data",
-    area: "Data",
-    body: "MongoDB at Forbes, PostgreSQL, ScyllaDB for time-series, ClickHouse for event stores. Chosen per workload: relational, document, time-series or analytical.",
-    tools: ["MongoDB", "PostgreSQL", "ScyllaDB", "ClickHouse", "Valkey"],
-  },
-  {
-    id: "languages",
-    area: "Languages",
-    body: "Go for performance-critical services, Node.js/TypeScript for full-stack work, Java/Spring in previous roles. REST and gRPC APIs in production.",
-    tools: ["Go", "TypeScript", "Node.js", "Python", "Java"],
-  },
-  {
-    id: "observability",
-    area: "Observability",
-    body: "Metrics, distributed tracing and structured logging as core requirements. Prometheus, Grafana, Jaeger, Loki.",
-    tools: ["Prometheus", "Grafana", "Jaeger", "Loki", "Datadog", "OpenTelemetry"],
-  },
-  {
-    id: "leadership",
-    area: "Leadership",
-    body: "Own architectural decisions from data model to deployment. Design docs, code review, mentoring.",
-    tools: ["Design docs", "Code review", "Mentoring"],
-    wide: true,
+    id: "observe",
+    title: "See it before users do",
+    body: "Metrics, tracing and structured logs as core requirements, with alerts on consumer lag.",
   },
 ];
+
+export const leadership = "Architectural decisions from data model to deployment, design docs, code review and mentoring.";
+
+// everything in one place, for anyone looking for a name
+export const toolkit: Record<string, string[]> = {
+  Languages: ["Go", "TypeScript", "Node.js", "Java", "Python"],
+  Services: ["Microservices", "CQRS", "Event sourcing", "Transactional outbox", "gRPC", "REST"],
+  Streaming: ["Kafka", "Redpanda", "RabbitMQ", "Pub/Sub"],
+  Data: ["PostgreSQL", "MongoDB", "ScyllaDB", "ClickHouse", "MySQL", "Valkey", "Elasticsearch"],
+  Cloud: ["Kubernetes", "Docker", "Helm", "ArgoCD", "Argo Events", "Gateway API", "GCP", "AWS"],
+  Observability: ["Prometheus", "Grafana", "Jaeger", "Loki", "Datadog", "OpenTelemetry"],
+};
 
 // stack table columns: area -> technologies
 export const stack: Record<string, string[]> = {

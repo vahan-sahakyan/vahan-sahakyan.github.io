@@ -18,6 +18,8 @@ export type Graph = {
   links: TopoLink[];
   // the one path worth following first, as [source, target]; highlighted by default
   main: [string, string][];
+  // the box the whole system turns on, drawn in the accent color
+  hub: string;
   // edge kinds each filter shows; telemetry and deploy stay out of "all" to keep it readable
   filters: Record<string, { label: string; kinds: LinkKind[] }>;
 };
@@ -144,6 +146,7 @@ export const graphs: Record<"dsn" | "waybill" | "code-inspect", Graph> = {
     nodes: DSN_NODES,
     links: DSN_LINKS,
     main: [["gateway", "posts"], ["posts", "redpanda"], ["redpanda", "feed"], ["feed", "valkey"]],
+    hub: "redpanda",
     filters: {
       path: { label: "Main path", kinds: ["req", "event", "store", "infra"] },
       all: { label: "All", kinds: ["req", "event", "store", "infra"] },
@@ -157,6 +160,7 @@ export const graphs: Record<"dsn" | "waybill" | "code-inspect", Graph> = {
     nodes: WB_NODES,
     links: WB_LINKS,
     main: [["gateway", "declarations"], ["declarations", "kafka"], ["kafka", "risk"], ["kafka", "payments"], ["kafka", "notices"], ["notices", "rabbit"]],
+    hub: "kafka",
     filters: {
       path: { label: "Main path", kinds: ["req", "event", "store", "infra"] },
       all: { label: "All", kinds: ["req", "event", "store", "infra"] },
@@ -170,6 +174,7 @@ export const graphs: Record<"dsn" | "waybill" | "code-inspect", Graph> = {
     nodes: CI_NODES,
     links: CI_LINKS,
     main: [["browser", "ingress"], ["ingress", "backend"], ["backend", "mysql"], ["backend", "kafka"], ["kafka", "ws"]],
+    hub: "backend",
     filters: {
       path: { label: "Main path", kinds: ["req", "event", "store", "infra"] },
       all: { label: "All", kinds: ["req", "event", "store", "infra"] },
