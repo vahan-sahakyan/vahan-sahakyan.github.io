@@ -1,5 +1,6 @@
 // event-log.ts - simulated redpanda topics under the dsn topology: append at the head, consumer offsets behind,
-// lag in between. a poison message retries 3 times with backoff, then goes to the dlq, as in the project
+// lag in between. a poison message retries 3 times with backoff, then goes to the dlq, as in the project.
+// each partition has its own consumer, so a retry only holds up the partition it is in
 
 import { visibleLoop, fitCanvas, type Loop } from "./visible-loop";
 
@@ -10,28 +11,40 @@ const TOPICS: [string, string, number][] = [
   ["like", "#e0930f", 2.4],
   ["user", "#2a2a2a", 0.5],
 ];
-const CONSUME_RATE = 4.5;
+const PARTITIONS = 3;
+// messages per second, for each partition's consumer
+const CONSUME_RATE = 1.5;
 const SPIKE = 5;
 const POISON = 1 / 120;
 const SPEED = 38;
 const FONT = '400 12px "Geist Mono", ui-monospace, Menlo, monospace';
-const LANE_H = 24;
-const LANE_GAP = 14;
+const LANE_H = 31;
+const LANE_GAP = 11;
 const LEFT = 68;
-// a topic is one long slab, like the boxes in the diagram above, with a stripe on it for every message
-const SLAB_H = 18;
+// a topic is one long slab, like the boxes in the diagram above, with a stripe on it for every message,
+// at the height of its partition
+const SLAB_H = 26;
 const SLAB_D = 5;
 const STRIPE = 4;
+const ROW_H = SLAB_H / PARTITIONS;
 
 type Ev = { t: number; poison: boolean; tries: number; done: boolean };
-type Lane = { name: string; color: string; rate: number; ev: Ev[]; next: number; budget: number; retryAt: number };
+type Partition = { ev: Ev[]; next: number; budget: number; retryAt: number };
+type Lane = { name: string; color: string; rate: number; parts: Partition[] };
 
 export default function mountEventLog(root: HTMLElement) {
   const canvas = root.querySelector<HTMLCanvasElement>(".evlog-canvas")!;
   const stat = root.querySelector<HTMLElement>(".evlog-stat")!;
   const pauseBtn = root.querySelector<HTMLButtonElement>("[data-evlog-action='pause']")!;
-  const lanes: Lane[] = TOPICS.map(([name, color, rate]) => ({ name, color, rate, ev: [], next: 0, budget: 0, retryAt: 0 }));
-  const totals = { produced: 0, consumed: 0, dead: 0 };
+  const lanes: Lane[] = TOPICS.map(([name, color, rate]) => ({
+    name,
+    color,
+    rate,
+    parts: Array.from({ length: PARTITIONS }, () => ({ ev: [], next: 0, budget: 0, retryAt: 0 })),
+  }));
+  // the partition of every dead letter
+  const dead: number[] = [];
+  const totals = { produced: 0, consumed: 0 };
   const colors: Record<string, string> = {};
   let simT = 0;
   let spikeUntil = -1;
@@ -54,30 +67,35 @@ export default function mountEventLog(root: HTMLElement) {
     for (const l of lanes) {
       for (let k = l.rate * boost * dt; k > 0; k -= 1) {
         if (Math.random() >= Math.min(1, k)) continue;
-        l.ev.push({ t: simT, poison: Math.random() < POISON, tries: 0, done: false });
+        const p = l.parts[Math.floor(Math.random() * PARTITIONS)];
+        p.ev.push({ t: simT, poison: Math.random() < POISON, tries: 0, done: false });
         totals.produced++;
       }
-      if (!paused) {
-        l.budget = Math.min(l.budget + CONSUME_RATE * dt, 2);
-        while (l.budget >= 1 && l.next < l.ev.length && simT >= l.retryAt) {
-          const e = l.ev[l.next];
-          l.budget -= 1;
-          if (e.poison && e.tries < 3) {
-            e.tries++;
-            l.retryAt = simT + 0.3 * 2 ** e.tries;
-            break;
-          }
-          if (e.poison) totals.dead++;
-          e.done = true;
-          l.next++;
-          totals.consumed++;
+      l.parts.forEach((p, i) => {
+        if (!paused) consume(p, i, dt);
+        // retention: whatever scrolls out is dropped
+        while (p.ev.length && xOf(p.ev[0].t) < LEFT - STRIPE) {
+          p.ev.shift();
+          p.next = Math.max(0, p.next - 1);
         }
+      });
+    }
+  }
+
+  function consume(p: Partition, index: number, dt: number) {
+    p.budget = Math.min(p.budget + CONSUME_RATE * dt, 2);
+    while (p.budget >= 1 && p.next < p.ev.length && simT >= p.retryAt) {
+      const e = p.ev[p.next];
+      p.budget -= 1;
+      if (e.poison && e.tries < 3) {
+        e.tries++;
+        p.retryAt = simT + 0.3 * 2 ** e.tries;
+        break;
       }
-      // retention: whatever scrolls out is dropped
-      while (l.ev.length && xOf(l.ev[0].t) < LEFT - STRIPE) {
-        l.ev.shift();
-        l.next = Math.max(0, l.next - 1);
-      }
+      if (e.poison) dead.push(index);
+      e.done = true;
+      p.next++;
+      totals.consumed++;
     }
   }
 
@@ -121,31 +139,35 @@ export default function mountEventLog(root: HTMLElement) {
       draw();
       ctx.restore();
     };
-    const stripe = (x: number, y: number) => ctx.fillRect(x, y + 3, STRIPE, SLAB_H - 6);
+    const stripe = (x: number, y: number, partition: number) =>
+      ctx.fillRect(x, y + partition * ROW_H + 1.5, STRIPE, ROW_H - 3);
 
     lanes.forEach((l, i) => {
       const y = 4.5 + i * (LANE_H + LANE_GAP);
-      const waiting = l.ev[l.next];
       slab(y, hx, l.color);
       onFace(y, () => {
-        // the stretch not consumed yet, tinted, from the consumer's offset to the end
-        if (waiting) {
-          const x = xOf(waiting.t) - STRIPE - 3;
-          ctx.fillStyle = l.color;
-          ctx.globalAlpha = 0.14;
-          ctx.fillRect(x, y, hx - x, SLAB_H);
-          ctx.globalAlpha = 1;
-          ctx.fillStyle = colors["--ink"];
-          ctx.fillRect(x - 1, y, 2, SLAB_H);
-        }
-        for (const e of l.ev) {
-          const failing = e.tries > 0 && !e.done;
-          ctx.fillStyle = failing ? red : l.color;
-          ctx.globalAlpha = failing ? 0.7 + 0.3 * Math.sin(simT * 18) : e.done ? 0.35 : 1;
-          stripe(xOf(e.t) - STRIPE, y);
-        }
+        l.parts.forEach((p, n) => {
+          const waiting = p.ev[p.next];
+          // the stretch not consumed yet, tinted, from the consumer's offset to the end
+          if (waiting) {
+            const x = xOf(waiting.t) - STRIPE - 3;
+            const top = y + n * ROW_H;
+            ctx.fillStyle = l.color;
+            ctx.globalAlpha = 0.14;
+            ctx.fillRect(x, top, hx - x, ROW_H);
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = colors["--ink"];
+            ctx.fillRect(x - 1, top, 2, ROW_H);
+          }
+          for (const e of p.ev) {
+            const failing = e.tries > 0 && !e.done;
+            ctx.fillStyle = failing ? red : l.color;
+            ctx.globalAlpha = failing ? 0.7 + 0.3 * Math.sin(simT * 18) : e.done ? 0.35 : 1;
+            stripe(xOf(e.t) - STRIPE, y, n);
+          }
+        });
       });
-      const lag = l.ev.length - l.next;
+      const lag = l.parts.reduce((sum, p) => sum + p.ev.length - p.next, 0);
       text(l.name, 0, y, colors["--ink"]);
       text(`lag ${lag}`, hx + 14, y, lag ? colors["--ink"] : colors["--muted"]);
     });
@@ -155,10 +177,10 @@ export default function mountEventLog(root: HTMLElement) {
     slab(y, hx, red);
     onFace(y, () => {
       ctx.fillStyle = red;
-      for (let i = 0; i < totals.dead; i++) stripe(LEFT + 4 + i * (STRIPE + 3), y);
+      dead.forEach((partition, i) => stripe(LEFT + 4 + i * (STRIPE + 3), y, partition));
     });
     text("dlq", 0, y, red);
-    text(String(totals.dead), hx + 14, y, totals.dead ? red : colors["--muted"]);
+    text(String(dead.length), hx + 14, y, dead.length ? red : colors["--muted"]);
   }
 
   let statAt = -Infinity;
@@ -167,7 +189,7 @@ export default function mountEventLog(root: HTMLElement) {
     render();
     if (t - statAt < 0.25) return;
     statAt = t;
-    stat.textContent = `produced ${totals.produced} / consumed ${totals.consumed} / dead-lettered ${totals.dead}`;
+    stat.textContent = `produced ${totals.produced} / consumed ${totals.consumed} / dead-lettered ${dead.length}`;
   }
 
   // warm start, so the first frame already shows traffic
