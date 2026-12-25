@@ -34,7 +34,6 @@ function whenNear<T extends Element>(selector: string, load: () => Promise<{ def
 
 whenNear("[data-topo]", () => import("./topology"));
 whenNear("[data-evlog]", () => import("./event-log"));
-whenNear("[data-gitlog]", () => import("./commit-graph"), "300px");
 
 // scroll position is restored by hand: saved on leave, put back once the motion layer has set up and the layout is
 // final. a first visit to a #section link goes to that section at the same point
@@ -57,6 +56,8 @@ function restoreScroll() {
     const el = document.getElementById(location.hash.slice(1));
     const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
     if (el) {
+      // a link to a role opens it
+      if (el.matches(".role")) el.querySelector("details")!.open = true;
       const shift = new DOMMatrix(getComputedStyle(el).transform).m42;
       scrollTo({ top: el.getBoundingClientRect().top - shift + scrollY - pad, behavior: "instant" });
     }

@@ -1,11 +1,6 @@
 ---
 // isometric line drawing: data model -> service -> cluster, built here so the page ships plain svg
-type P = [number, number];
-const iso =
-  (ox: number, oy: number) =>
-  (x: number, y: number, z: number): P => [ox + (x - y) * 0.866, oy + (x + y) * 0.5 - z];
-const poly = (pts: P[]) => "M" + pts.map((p) => p.map((v) => +v.toFixed(1)).join(",")).join("L") + "Z";
-const line = (a: P, b: P) => `M${a.map((v) => +v.toFixed(1))}L${b.map((v) => +v.toFixed(1))}`;
+import { iso, poly, line } from "../lib/iso";
 
 function cube(ox: number, oy: number, s: number, hatch: boolean) {
   const p = iso(ox, oy);

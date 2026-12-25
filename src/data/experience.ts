@@ -1,82 +1,3 @@
-// lane 0 is the employer line, lane 1 the client line; parents are row indexes
-export type Commit = {
-  date: string;
-  lane: 0 | 1;
-  parents: number[];
-  msg: string;
-  tag?: string;
-  meta: string;
-  head?: boolean;
-  merge?: boolean;
-  ongoing?: boolean;
-  role: string;
-};
-
-export const commits: Commit[] = [
-  {
-    date: "2025-01",
-    lane: 1,
-    parents: [1],
-    head: true,
-    tag: "HEAD -> forbes",
-    msg: "promote: senior backend engineer",
-    meta: "Forbes Vetted: Go and TypeScript services for search, cursor pagination, scraping and data pipelines",
-    role: "optimum",
-  },
-  {
-    date: "2024-05",
-    lane: 1,
-    parents: [2],
-    msg: "checkout -b forbes",
-    meta: "Embedded on the Forbes Platform and Vetted teams: Bertie CMS, Zephr and Cordial integrations",
-    role: "optimum",
-  },
-  {
-    date: "2024-05",
-    lane: 0,
-    parents: [3],
-    ongoing: true,
-    tag: "optimum",
-    msg: "join Optimum Partners",
-    meta: "Senior Backend Engineer, Yerevan",
-    role: "optimum",
-  },
-  {
-    date: "2023-09",
-    lane: 0,
-    parents: [5, 4],
-    merge: true,
-    msg: "merge wmg, join Datafoundry",
-    meta: "Backend and infrastructure: microservices refactor, 70% coverage floor, SonarQube gates",
-    role: "datafoundry-2",
-  },
-  {
-    date: "2022-10",
-    lane: 1,
-    parents: [5],
-    msg: "checkout -b wmg",
-    meta: "Warner Music Group contract: royalty and publishing platform for ADA and DSPs",
-    role: "wmg",
-  },
-  {
-    date: "2022-10",
-    lane: 0,
-    parents: [6],
-    msg: "join NWSLAB",
-    meta: "Carpathia UI for WMG / ADA, architecture reviews with backend engineers",
-    role: "nwslab",
-  },
-  {
-    date: "2022-03",
-    lane: 0,
-    parents: [],
-    tag: "init",
-    msg: "join Datafoundry",
-    meta: "DF mSignal AI: dashboard analytics app with 4 user roles",
-    role: "datafoundry-1",
-  },
-];
-
 export type Role = {
   id: string;
   title: string;
@@ -92,6 +13,8 @@ export type Role = {
   since?: string;
   duration?: string;
   location: string;
+  // one line for the closed row
+  summary: string;
   blocks: { heading?: string; lines?: string[]; bullets?: string[] }[];
   skills: string[];
 };
@@ -108,6 +31,7 @@ export const roles: Role[] = [
     period: "May 2024 - Present",
     since: "2024-05-01",
     location: "Yerevan, Armenia · Hybrid",
+    summary: "Go and TypeScript services for Forbes Vetted: search, cursor pagination, scraping and data pipelines",
     blocks: [
       { lines: ["Embedded at Forbes on contract: Platform Team, Bertie CMS, Vetted Team"] },
       {
@@ -149,6 +73,7 @@ export const roles: Role[] = [
     period: "Sep 2023 - May 2024",
     duration: "9 mos",
     location: "Yerevan, Armenia · Hybrid",
+    summary: "Backend and infrastructure: microservices refactor, 70% coverage floor, SonarQube gates",
     blocks: [
       {
         heading: "DF mSignal AI, DF Literature Monitor, DF mSafety AI",
@@ -173,6 +98,7 @@ export const roles: Role[] = [
     period: "Oct 2022 - Sep 2023",
     duration: "1 yr",
     location: "New York, United States · Remote",
+    summary: "Royalty and publishing platform for ADA and DSPs",
     blocks: [
       { lines: ["ADA (Alternative Distribution Alliance) & DSPs (Spotify, Apple Music, etc.)", "Music Royalty and Publishing Platform"] },
     ],
@@ -189,6 +115,7 @@ export const roles: Role[] = [
     period: "Oct 2022 - Sep 2023",
     duration: "1 yr",
     location: "Yerevan, Armenia · Hybrid",
+    summary: "Carpathia UI for WMG / ADA, architecture reviews with backend engineers",
     blocks: [
       {
         heading: "Carpathia UI - Warner Music Group, ADA",
@@ -213,6 +140,7 @@ export const roles: Role[] = [
     period: "Mar 2022 - Oct 2022",
     duration: "8 mos",
     location: "Yerevan, Armenia · Hybrid",
+    summary: "DF mSignal AI: dashboard analytics app with 4 user roles",
     blocks: [
       {
         heading: "DF mSignal AI - Clinical Trials, Signal Management",

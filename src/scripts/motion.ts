@@ -22,6 +22,8 @@ export function initMotion() {
   blockReveals();
   counters();
   landings();
+  // opening a role moves everything below it
+  document.querySelector(".roles")?.addEventListener("toggle", () => ScrollTrigger.refresh(), true);
   heroCorners();
   footerRise();
   flows();
@@ -69,15 +71,21 @@ function blockReveals() {
   ScrollTrigger.batch(els, {
     start: startAt,
     once: true,
-    onEnter: (batch) =>
-      gsap.to(batch, {
-        opacity: 1,
-        y: 0,
-        duration: duration.lg,
-        ease: "out",
-        stagger: stagger.item,
-        overwrite: "auto",
-      }),
+    onEnter: (batch) => {
+      // blocks a jump skipped past show at once, so the ones on screen never queue behind them
+      const passed = batch.filter((el) => el.getBoundingClientRect().bottom <= 0);
+      const visible = batch.filter((el) => !passed.includes(el));
+      if (passed.length) gsap.set(passed, { opacity: 1, y: 0 });
+      if (visible.length)
+        gsap.to(visible, {
+          opacity: 1,
+          y: 0,
+          duration: duration.md,
+          ease: "out",
+          stagger: { amount: Math.min(visible.length * stagger.item, duration.sm) },
+          overwrite: "auto",
+        });
+    },
   });
 }
 
@@ -187,24 +195,18 @@ function footerRise() {
 // the isometric drawing assembles in order: each piece rises in, the dashed arcs draw toward the next one
 function flows() {
   for (const svg of document.querySelectorAll<SVGSVGElement>("[data-flow]")) {
-    const steps = svg.querySelectorAll("[data-flow-step]");
-    const masks = svg.querySelectorAll("[data-flow-mask]");
-    const tl = gsap.timeline({ scrollTrigger: { trigger: svg, start: startAt, once: true } });
-    gsap.set(masks, { attr: { "stroke-dashoffset": 1 } });
-    let arcs = 0;
-    steps.forEach((step, i) => {
-      if (step.querySelector(".flow-arc")) {
-        const mask = masks[arcs++];
-        tl.to(mask, { attr: { "stroke-dashoffset": 0 }, duration: duration.lg, ease: "inOut" }, "-=0.15");
-      } else {
-        tl.from(step, { opacity: 0, y: 18, duration: duration.md, ease: "out" }, i ? "-=0.2" : 0);
-      }
-    });
-    tl.from(
-      svg.querySelectorAll("[data-flow-label]"),
-      { opacity: 0, duration: duration.md, stagger: stagger.item },
-      0.2
-    );
+    const shapes = [...svg.querySelectorAll("[data-flow-step]")].filter((s) => !s.querySelector(".flow-arc"));
+    // everything overlaps, and it starts as soon as the drawing enters the screen
+    gsap
+      .timeline({ scrollTrigger: { trigger: svg, start: "top bottom", once: true } })
+      .from(shapes, { opacity: 0, y: 12, duration: duration.sm, stagger: stagger.item, ease: "out" }, 0)
+      .from(svg.querySelectorAll("[data-flow-label]"), { opacity: 0, duration: duration.sm, stagger: stagger.item }, 0)
+      .fromTo(
+        svg.querySelectorAll("[data-flow-mask]"),
+        { attr: { "stroke-dashoffset": 1 } },
+        { attr: { "stroke-dashoffset": 0 }, duration: duration.sm, stagger: stagger.item, ease: "inOut" },
+        duration.xs
+      );
   }
 }
 
