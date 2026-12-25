@@ -23,7 +23,7 @@ const { study: s, next } = Astro.props;
     <section class="case-hero dark" id="top" aria-labelledby="case-title">
       <div class="wrap case-hero-grid">
         <div class="case-intro">
-          <a class="act case-back" href="/#work"><Icon name="arrow" /> All work</a>
+          <a class="act case-back" href={`/#case-${s.id}`}><Icon name="arrow" /> All work</a>
           <h1 class="case-title" id="case-title">{s.title}</h1>
           <p class="body-lg">{s.summary}</p>
           <ul class="chips" aria-label="Stack">

@@ -5,21 +5,28 @@ import type { CaseStudy } from "../data/projects";
 // labelled: drawn on the page's own dark background, with callouts
 type Props = { id: CaseStudy["id"]; labelled?: boolean };
 const { id, labelled } = Astro.props;
-const { shapes, box, callouts } = coverArt(id, labelled);
+const { shapes, art, box, callouts } = coverArt(id, labelled);
+const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(3)}%`;
+// where the drawing sits in the bigger box that also holds the callouts
+const place = `left:${pct(art[0] - box[0], box[2])};top:${pct(art[1] - box[1], box[3])};width:${pct(art[2], box[2])};height:${pct(art[3], box[3])}`;
 ---
 
 <div class:list={["cover", `cover-${id}`, { "is-labelled": labelled }]} style={labelled && `aspect-ratio:${box[2]}/${box[3]}`} aria-hidden="true">
-  <svg viewBox={box.join(" ")}>
+  <svg class="cv-art" viewBox={art.join(" ")} style={labelled ? place : `--ratio:${(art[2] / art[3]).toFixed(4)}`}>
     {shapes.map((s) => <path class:list={[`cv-${s.kind}`, { "is-accent": s.accent }]} d={s.d} />)}
-    {
-      callouts.map((c) => (
-        <>
-          <path class="cv-leader" d={c.d} />
-          <circle class="cv-pin" cx={c.from[0]} cy={c.from[1]} r="3" />
-        </>
-      ))
-    }
   </svg>
+  {
+    labelled && (
+      <svg class="cv-callouts" viewBox={box.join(" ")}>
+        {callouts.map((c) => (
+          <>
+            <path class="cv-leader" d={c.d} />
+            <circle class="cv-pin" cx={c.from[0]} cy={c.from[1]} r="3" />
+          </>
+        ))}
+      </svg>
+    )
+  }
   {callouts.map((c) => <span class={`cv-label is-${c.side}`} style={`left:${c.left.toFixed(2)}%;top:${c.top.toFixed(2)}%`}>{c.text}</span>)}
 </div>
 
@@ -42,11 +49,16 @@ const { shapes, box, callouts } = coverArt(id, labelled);
   .cover-code-inspect {
     --cv: #0f8a5f;
   }
+  .cover:not(.is-labelled) {
+    container-type: size;
+  }
+  /* as big as fits, in exactly the drawing's shape: a page transition stretches one box into the other */
   .cover svg {
     position: absolute;
-    inset: 8% 7%;
-    width: 86%;
-    height: 84%;
+    inset: 0;
+    margin: auto;
+    width: min(86cqw, 84cqh * var(--ratio));
+    aspect-ratio: var(--ratio);
   }
   .cover path {
     fill: none;
@@ -101,7 +113,10 @@ const { shapes, box, callouts } = coverArt(id, labelled);
     --cv: #18a874;
   }
   .cover.is-labelled svg {
-    inset: 0;
+    margin: 0;
+    overflow: visible;
+  }
+  .cover .cv-callouts {
     width: 100%;
     height: 100%;
   }

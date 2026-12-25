@@ -12,10 +12,15 @@ export function initNav() {
   // main, not body: body is dark for the mobile status bar
   const pageBg = getComputedStyle(document.querySelector("main") ?? document.body).backgroundColor;
   const sectionAt = (x: number, y: number) => {
-    const el = document
-      .elementsFromPoint(x, y)
-      .find((e) => !nav.contains(e))
-      ?.closest<HTMLElement>(blocks);
+    const hit = document.elementsFromPoint(x, y).find((e) => !nav.contains(e));
+    // during a page transition only the root can be hit, so go by position: the last block there is on top
+    const el =
+      hit && hit !== document.documentElement
+        ? hit.closest<HTMLElement>(blocks)
+        : [...document.querySelectorAll<HTMLElement>(blocks)].reverse().find((b) => {
+            const r = b.getBoundingClientRect();
+            return r.top <= y && r.bottom > y;
+          });
     const c = el ? getComputedStyle(el).backgroundColor : pageBg;
     const m = c.match(/[\d.]+/g)!.map(Number);
     return { el, rgb: m.length > 3 && m[3] === 0 ? pageBg.match(/[\d.]+/g)!.map(Number) : m };

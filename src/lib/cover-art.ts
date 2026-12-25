@@ -125,7 +125,9 @@ const labels: Record<CaseStudy["id"], Label[]> = {
 
 export function coverArt(id: CaseStudy["id"], labelled = false) {
   const s = scenes[id]();
-  if (!labelled) return { shapes: s.shapes, box: s.bounds(4), callouts: [] };
+  // the drawing alone has the same box either way, so one can turn into the other between pages
+  const art = s.bounds(4);
+  if (!labelled) return { shapes: s.shapes, art, box: art, callouts: [] };
   // room for the text itself, which is html and keeps its size when the drawing scales
   const room = labels[id].map(({ to: [x, y], side }): P => (side === "right" ? [x + 130, y] : [x, y + (side === "up" ? -26 : 26)]));
   const box = s.bounds(4, room);
@@ -140,5 +142,5 @@ export function coverArt(id: CaseStudy["id"], labelled = false) {
       top: ((l.to[1] - box[1]) / box[3]) * 100,
     };
   });
-  return { shapes: s.shapes, box, callouts };
+  return { shapes: s.shapes, art, box, callouts };
 }

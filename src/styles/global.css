@@ -575,10 +575,31 @@ h2 .tone {
 }
 
 /* ---------- reveals ---------- */
+/* page to page: a crossfade, with the nav on top and a project's drawing moving from its card to its page.
+   switched on in Base.astro, next to the script that picks the drawing */
+::view-transition-group(*) {
+  /* short, so it answers the click */
+  animation-duration: 350ms;
+  animation-timing-function: var(--ease-soft);
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: inherit;
+  animation-timing-function: inherit;
+}
+.nav {
+  view-transition-name: nav;
+}
+
 /* html.motion is set before paint when motion is allowed; motion.ts animates these in */
 .motion [data-reveal] {
   opacity: 0;
   transform: translateY(var(--reveal-y));
+}
+/* already on screen when a page transition starts */
+.motion [data-reveal].is-shown {
+  opacity: 1;
+  transform: none;
 }
 .motion [data-split]:not(.is-split) {
   visibility: hidden;

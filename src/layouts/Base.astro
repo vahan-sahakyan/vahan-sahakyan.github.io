@@ -12,6 +12,14 @@ const og = `${site.url}/images/og-image.png`;
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <!-- first, since a page that paints before it knows this gets no transition -->
+    <style is:inline>
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition {
+          navigation: auto;
+        }
+      }
+    </style>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description ?? site.description} />
@@ -39,6 +47,9 @@ const og = `${site.url}/images/og-image.png`;
 
     <Fragment set:html={`<style>${cssMotionVars()}</style>`} />
 
+    <!-- a page transition needs the whole page there at first paint, not just its top -->
+    <link rel="expect" href="#main" blocking="render" />
+
     <!-- set before first paint: .motion hides reveal targets until main.ts animates them,
          and drops itself if the bundle never arrives -->
     <script is:inline>
@@ -50,6 +61,55 @@ const og = `${site.url}/images/og-image.png`;
         setTimeout(function () {
           if (!window.__motionReady) d.classList.remove("motion");
         }, 3000);
+      })();
+    </script>
+
+    <!-- between a project's card and its page, the drawing itself moves. runs in both pages, and has to be here:
+         pagereveal comes before the bundle -->
+    <script is:inline>
+      (function () {
+        // the project's drawing on this page, if the other page is its counterpart
+        function drawing(otherUrl) {
+          var home = location.pathname === "/";
+          var id = /^\/work\/([^/]+)/.exec(home ? new URL(otherUrl).pathname : location.pathname);
+          if (!id || (!home && new URL(otherUrl).pathname !== "/")) return null;
+          return document.querySelector((home ? "#case-" + id[1] : ".case-hero") + " .cv-art");
+        }
+        function carry(art, transition) {
+          var r = art.getBoundingClientRect();
+          if (r.bottom <= 0 || r.top >= innerHeight) return;
+          art.style.viewTransitionName = "drawing";
+          var clear = function () {
+            art.style.viewTransitionName = "";
+          };
+          transition.finished.then(clear, clear);
+        }
+        // a page kept in memory comes back as it was left, already in place
+        var wasLeft = false;
+        addEventListener("pagehide", function () {
+          wasLeft = true;
+        });
+        addEventListener("pageswap", function (e) {
+          var to = e.viewTransition && e.activation && e.activation.entry;
+          var art = to && to.url && drawing(to.url);
+          if (art) carry(art, e.viewTransition);
+        });
+        addEventListener("pagereveal", function (e) {
+          var nav = e.viewTransition && window.navigation && navigation.activation;
+          var art = nav && nav.from && nav.from.url && drawing(nav.from.url);
+          if (!art) return;
+          var card = art.closest(".project");
+          // a fresh home page: go to the card and skip the reveals now, main.ts restores the same position later
+          if (card && !wasLeft) {
+            document.querySelectorAll(".work-grid [data-reveal]").forEach(function (el) {
+              el.classList.add("is-shown");
+            });
+            var saved = nav.navigationType === "traverse" && sessionStorage.getItem("scroll:/");
+            if (saved) scrollTo({ top: Number(saved), behavior: "instant" });
+            else card.scrollIntoView({ behavior: "instant" });
+          }
+          carry(art, e.viewTransition);
+        });
       })();
     </script>
   </head>

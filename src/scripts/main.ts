@@ -37,27 +37,30 @@ whenNear("[data-evlog='topics']", () => import("./event-log"));
 whenNear("[data-evlog='chain']", () => import("./chain-log"));
 whenNear("[data-evlog='push']", () => import("./push-log"));
 
-// scroll position is restored by hand: saved on leave, put back once the motion layer has set up and the layout is
+// scroll position is restored by hand: saved on leave for each page, put back once the motion layer has set up and the layout is
 // final. a first visit to a #section link goes to that section at the same point
 history.scrollRestoration = "manual";
+const scrollKey = `scroll:${location.pathname}`;
 addEventListener("pagehide", () => {
   try {
-    sessionStorage.setItem("scroll", String(Math.round(scrollY)));
+    sessionStorage.setItem(scrollKey, String(Math.round(scrollY)));
   } catch {}
 });
 function restoreScroll() {
   let saved: string | null = null;
   try {
     const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-    if (nav?.type === "reload" || nav?.type === "back_forward") saved = sessionStorage.getItem("scroll");
-    sessionStorage.removeItem("scroll");
+    if (nav?.type === "reload" || nav?.type === "back_forward") saved = sessionStorage.getItem(scrollKey);
+    sessionStorage.removeItem(scrollKey);
   } catch {}
   if (saved !== null) scrollTo({ top: Number(saved), behavior: "instant" });
   else if (location.hash.length > 1) {
     // offset for the nav by hand, and leave out a landing section's slide-down, which clears once it's in place
     const el = document.getElementById(location.hash.slice(1));
-    const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
     if (el) {
+      const pad =
+        (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) +
+        (parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
       // a link to a role opens it
       if (el.matches(".role")) el.querySelector("details")!.open = true;
       const shift = new DOMMatrix(getComputedStyle(el).transform).m42;

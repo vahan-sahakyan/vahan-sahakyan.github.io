@@ -28,6 +28,8 @@ const { study: s } = Astro.props;
   .project {
     display: flex;
     flex-direction: column;
+    /* a link to a card stops with it clear of the nav */
+    scroll-margin-top: 96px;
   }
   .project-cover {
     display: block;
@@ -60,9 +62,14 @@ const { study: s } = Astro.props;
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .project .cover {
-      height: 100%;
+    /* the drawing sizes itself from the cover's height, so it has to be a definite one */
+    .project-cover {
+      position: relative;
       min-height: 320px;
+    }
+    .project .cover {
+      position: absolute;
+      inset: 0;
       aspect-ratio: auto;
     }
     .project-body {
