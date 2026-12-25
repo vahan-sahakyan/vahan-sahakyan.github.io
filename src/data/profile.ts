@@ -30,19 +30,9 @@ export const socials = [
   { name: "X", href: "https://x.com/_vahan_sahakyan", icon: "x" },
 ] as const;
 
-export const glance: [string, string][] = [
-  ["experience", "5+ years"],
-  ["languages", "Go, Python, TypeScript, Java"],
-  ["streaming", "Kafka, Redpanda, Pub/Sub"],
-  ["data", "PostgreSQL, ScyllaDB, ClickHouse, MongoDB"],
-  ["infra", "AWS, GCP, Kubernetes, ArgoCD"],
-  ["observability", "Datadog, Prometheus, Grafana"],
-  ["shipped for", "Forbes, Warner Music Group, Optimum Partners, Datafoundry"],
-];
-
 export const nav = [
-  { label: "Approach", href: "#approach" },
-  { label: "Work", href: "#work" },
-  { label: "Capabilities", href: "#capabilities" },
-  { label: "Experience", href: "#experience" },
+  { label: "Work", href: "/#work" },
+  { label: "Approach", href: "/#approach" },
+  { label: "Capabilities", href: "/#capabilities" },
+  { label: "Experience", href: "/#experience" },
 ];

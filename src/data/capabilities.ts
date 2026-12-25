@@ -1,6 +1,3 @@
-export const lede =
-  "Senior backend engineer with 5+ years designing and building distributed systems, from the data model and API design to the Kubernetes clusters they run on.";
-
 // value is animated from 0; suffix is appended as-is
 export const stats = [
   { value: 5, suffix: "+", label: "years building backends" },
@@ -65,21 +62,21 @@ export const capabilities: Capability[] = [
   },
 ];
 
-// stack map: category -> [color group, technologies]
-export const stack: Record<string, [string, string[]]> = {
-  languages: ["service", ["Go", "TypeScript", "Java"]],
-  apis: ["edge", ["gRPC", "REST"]],
-  streaming: ["stream", ["Kafka", "Redpanda", "RabbitMQ"]],
-  data: ["store", ["PostgreSQL", "MongoDB", "ScyllaDB", "ClickHouse", "MySQL", "Valkey", "Elasticsearch"]],
-  infra: ["infra", ["Kubernetes", "Docker", "ArgoCD", "Argo Events", "GCP", "AWS"]],
-  observability: ["obs", ["Prometheus", "Grafana", "Loki", "OpenTelemetry"]],
+// stack table columns: area -> technologies
+export const stack: Record<string, string[]> = {
+  Languages: ["Go", "TypeScript", "Java"],
+  APIs: ["gRPC", "REST"],
+  Streaming: ["Kafka", "Redpanda", "RabbitMQ"],
+  Data: ["PostgreSQL", "MongoDB", "ScyllaDB", "ClickHouse", "MySQL", "Valkey", "Elasticsearch"],
+  Infrastructure: ["Kubernetes", "Docker", "ArgoCD", "Argo Events", "GCP", "AWS"],
+  Observability: ["Prometheus", "Grafana", "Loki", "OpenTelemetry"],
 };
 
 // from the experience and projects sections
-export const stackProjects: Record<string, string[]> = {
-  Forbes: ["Go", "TypeScript", "REST", "Kafka", "MongoDB", "PostgreSQL", "Kubernetes", "Docker", "ArgoCD", "Argo Events", "GCP", "Prometheus", "Grafana"],
-  DSN: ["Go", "gRPC", "Redpanda", "ScyllaDB", "PostgreSQL", "ClickHouse", "Valkey", "Elasticsearch", "Kubernetes", "ArgoCD", "AWS", "Prometheus", "Grafana", "Loki", "OpenTelemetry"],
-  Waybill: ["Java", "REST", "Kafka", "RabbitMQ", "PostgreSQL", "Elasticsearch", "Kubernetes", "Docker", "ArgoCD", "Prometheus", "Grafana"],
-  "Code Inspect": ["Java", "Kafka", "MySQL", "Kubernetes", "Docker"],
-  "Datafoundry / WMG": ["TypeScript", "Java"],
-};
+export const stackProjects: { name: string; href?: string; tools: string[] }[] = [
+  { name: "Forbes", tools: ["Go", "TypeScript", "REST", "Kafka", "MongoDB", "PostgreSQL", "Kubernetes", "Docker", "ArgoCD", "Argo Events", "GCP", "Prometheus", "Grafana"] },
+  { name: "DSN", href: "/work/dsn/", tools: ["Go", "gRPC", "Redpanda", "ScyllaDB", "PostgreSQL", "ClickHouse", "Valkey", "Elasticsearch", "Kubernetes", "ArgoCD", "AWS", "Prometheus", "Grafana", "Loki", "OpenTelemetry"] },
+  { name: "Waybill", href: "/work/waybill/", tools: ["Java", "REST", "Kafka", "RabbitMQ", "PostgreSQL", "Elasticsearch", "Kubernetes", "Docker", "ArgoCD", "Prometheus", "Grafana"] },
+  { name: "Code Inspect", href: "/work/code-inspect/", tools: ["Java", "Kafka", "MySQL", "Kubernetes", "Docker"] },
+  { name: "Datafoundry / WMG", tools: ["TypeScript", "Java"] },
+];

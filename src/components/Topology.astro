@@ -1,6 +1,6 @@
 ---
 import { graphs, legend } from "../data/topology";
-import { layout, VARIANTS, NODE_R } from "../lib/topology-layout";
+import { layout, VARIANTS, NODE_H } from "../lib/topology-layout";
 import EventLog from "./EventLog.astro";
 
 type Props = { id: "dsn" | "waybill" | "code-inspect"; title: string; label: string; eventLog?: boolean };
@@ -15,7 +15,7 @@ const serviceLabel = { dsn: "Go service", waybill: "Java service", "code-inspect
 const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel : text);
 ---
 
-<div class="topo" data-topo={id} aria-label={label} role="group">
+<div class="topo is-path" data-topo={id} aria-label={label} role="group">
   <div class="topo-bar">
     <div class="topo-filters" role="group" aria-label="Edge filter">
       {
@@ -38,15 +38,16 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
       variants.map((v) => (
         <svg class={`topo-svg topo-${v.id}`} viewBox={`0 0 ${v.W} ${v.H}`} role="group" aria-label={label} data-variant={v.id}>
           <defs>
-            {kinds.map((k) => (
+            {[...kinds, "main-req"].map((k) => (
               <marker
                 id={`ta-${id}-${v.id}-${k}`}
                 class={`topo-arrow topo-arrow-${k}`}
                 viewBox="0 0 10 10"
                 refX="9"
                 refY="5"
-                markerWidth="6"
-                markerHeight="6"
+                markerUnits="userSpaceOnUse"
+                markerWidth="9"
+                markerHeight="9"
                 orient="auto-start-reverse"
               >
                 <path d="M0,0L10,5L0,10z" />
@@ -57,12 +58,12 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
             <g>
               {v.links.map((l) => (
                 <path
-                  class={`topo-link topo-link-${l.kind}`}
+                  class:list={["topo-link", `topo-link-${l.kind}`, { "is-main": l.main }]}
                   d={l.d}
                   data-s={l.source}
                   data-t={l.target}
                   data-kind={l.kind}
-                  marker-end={`url(#ta-${id}-${v.id}-${l.kind})`}
+                  marker-end={`url(#ta-${id}-${v.id}-${l.main && l.kind === "req" ? "main-req" : l.kind})`}
                 />
               ))}
             </g>
@@ -76,10 +77,10 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
                   aria-label={`${n.name}: ${n.runtime}`}
                   data-id={n.id}
                 >
-                  <rect class="topo-hit" x="-32" y={-NODE_R - 6} width="64" height={NODE_R * 2 + 30} rx="8" />
-                  <circle class="topo-base" r={NODE_R} />
-                  <circle r={NODE_R} />
-                  <text dy={NODE_R + 15} text-anchor="middle">
+                  <rect class="topo-base" x={-n.w / 2} y={-NODE_H / 2} width={n.w} height={NODE_H} rx="4" />
+                  <rect class="topo-box" x={-n.w / 2} y={-NODE_H / 2} width={n.w} height={NODE_H} rx="4" />
+                  {v.id !== "narrow" && <circle cx={-n.w / 2 + 14} r="3.5" />}
+                  <text x={v.id === "narrow" ? 0 : -n.w / 2 + 24} dy="0.35em" text-anchor={v.id === "narrow" ? "middle" : "start"}>
                     {n.label}
                   </text>
                 </g>
@@ -94,8 +95,8 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
   <div class="topo-card" aria-live="polite">
     <p class="topo-card-title">{title}</p>
     <p>
-      <span class="topo-hint-mouse">Hover a node to trace its edges. Drag to pan, Ctrl/Cmd + scroll to zoom.</span>
-      <span class="topo-hint-touch">Tap a node to trace its edges. Pinch with two fingers to zoom.</span>
+      <span class="topo-hint-mouse">The main path is highlighted. Hover a node to trace its edges, drag to pan, Ctrl/Cmd + scroll to zoom.</span>
+      <span class="topo-hint-touch">The main path is highlighted. Tap a node to trace its edges, pinch with two fingers to zoom.</span>
     </p>
   </div>
 
@@ -143,30 +144,24 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
     flex-wrap: wrap;
     gap: 6px;
   }
-  .topo button,
-  .pill-btn {
-    min-height: 30px;
-    padding: 4px 10px;
+  .topo button {
+    min-height: 32px;
+    padding: 4px 11px;
     border: 1px solid var(--line);
     border-radius: var(--radius-xs);
     background: transparent;
     color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font-size: 0.8125rem;
     transition:
       color var(--dur-sm),
       border-color var(--dur-sm),
       background-color var(--dur-sm);
   }
-  .topo button:hover,
-  .pill-btn:hover {
+  .topo button:hover {
     color: var(--ink);
     border-color: var(--line-strong);
   }
-  .topo button[aria-pressed="true"],
-  .pill-btn[aria-pressed="true"] {
+  .topo button[aria-pressed="true"] {
     color: var(--on-accent);
     border-color: var(--accent);
     background: var(--accent);
@@ -180,7 +175,7 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
   }
 
   .topo-stage {
-    margin-top: 12px;
+    margin-block: 20px;
     overflow: hidden;
     border-radius: var(--radius);
   }
@@ -221,7 +216,7 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
   .topo-link {
     fill: none;
     stroke: var(--topo-line);
-    stroke-width: 1.2;
+    stroke-width: 1.4;
     transition: opacity var(--dur-sm);
   }
   .topo-link-event {
@@ -254,6 +249,9 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
   .topo-arrow path {
     fill: var(--topo-line);
   }
+  .topo-arrow-main-req path {
+    fill: var(--c-edge);
+  }
   .topo-arrow-event path {
     fill: var(--c-stream);
   }
@@ -284,37 +282,39 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
     outline: none;
     transition: opacity var(--dur-sm);
   }
-  /* covers circle and label, so the whole node is one generous target */
-  .topo-hit {
-    fill: transparent;
-  }
-  /* opaque disc under the tinted one, so edges starting at the center don't show through */
+  /* opaque box under the tinted one, so edges passing behind don't show through */
   .topo-base {
-    fill: var(--bg);
+    fill: var(--surface);
   }
-  .topo-node circle:not(.topo-base) {
+  .topo-box {
     fill: var(--topo-c);
-    fill-opacity: 0.16;
+    fill-opacity: 0.05;
     stroke: var(--topo-c);
-    stroke-width: 2;
-    transition: fill-opacity var(--dur-sm);
+    stroke-opacity: 0.55;
+    stroke-width: 1.2;
+    transition:
+      fill-opacity var(--dur-sm),
+      stroke-opacity var(--dur-sm);
+  }
+  .topo-node circle {
+    fill: var(--topo-c);
   }
   .topo-node text {
     fill: var(--ink);
     font-family: var(--font-mono);
-    font-size: 11.5px;
-    paint-order: stroke;
-    stroke: var(--bg);
-    stroke-width: 4px;
-    stroke-linejoin: round;
+    font-size: 12px;
   }
-  .topo-node:hover circle:not(.topo-base),
-  .topo-node.is-on circle:not(.topo-base) {
-    fill-opacity: 0.55;
+  .topo-wide .topo-node text {
+    font-size: 13px;
   }
-  .topo-node:focus-visible circle:not(.topo-base) {
-    fill-opacity: 0.55;
-    stroke-width: 3;
+  .topo-node:hover .topo-box,
+  .topo-node:focus-visible .topo-box,
+  .topo-node.is-on .topo-box {
+    fill-opacity: 0.14;
+    stroke-opacity: 1;
+  }
+  .topo-node:focus-visible .topo-box {
+    stroke-width: 2.5;
   }
   .topo-node-edge {
     --topo-c: var(--c-edge);
@@ -335,6 +335,21 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
   .topo-node-infra {
     --topo-c: var(--c-infra);
     --c: var(--c-infra);
+  }
+  /* by default one path leads and the rest of the system stays in the background */
+  .topo.is-path .topo-svg:not(.has-focus) .topo-link {
+    opacity: 0.22;
+  }
+  .topo.is-path .topo-svg:not(.has-focus) .topo-link-telemetry,
+  .topo.is-path .topo-svg:not(.has-focus) .topo-link-deploy {
+    opacity: 0;
+  }
+  .topo.is-path .topo-svg:not(.has-focus) .topo-link.is-main {
+    opacity: 1;
+    stroke-width: 2;
+  }
+  .topo-link-req.is-main {
+    stroke: var(--c-edge);
   }
   .topo-svg.has-focus .topo-node:not(.is-on),
   .topo-svg.has-focus .topo-link:not(.is-on):not(.is-hidden) {
@@ -384,10 +399,7 @@ const legendLabel = (g: string, text: string) => (g === "service" ? serviceLabel
     flex-wrap: wrap;
     gap: 6px 18px;
     margin-top: 12px;
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font-size: 0.8125rem;
     color: var(--muted);
   }
   .topo-legend li {

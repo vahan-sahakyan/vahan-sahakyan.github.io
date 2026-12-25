@@ -1,15 +1,13 @@
 export type CaseStudy = {
   id: "dsn" | "waybill" | "code-inspect";
-  index: string;
   title: string;
   repo: string;
   // extra repo links shown under the title
   links?: { label: string; href: string }[];
+  // for the card and the page description
+  short: string;
   summary: string;
   stack: string[];
-  // cover image, see src/assets/art. docker-* are from docker.com's blog;
-  // unsplash-* are free under the Unsplash License: "streaks" by Universtock, "dusk" by Asif Aether
-  art: "docker-panels" | "docker-box" | "unsplash-streaks" | "unsplash-dusk";
   graphTitle: string;
   graphLabel: string;
   problem: string;
@@ -21,13 +19,13 @@ export type CaseStudy = {
 export const caseStudies: CaseStudy[] = [
   {
     id: "dsn",
-    index: "CASE 01",
     title: "Distributed Social Network",
     repo: "https://github.com/vahan-sahakyan/distributed-social-network",
+    short:
+      "11 Go services on one event backbone: no dual writes, idempotent consumers, and feeds that can be rebuilt from the event store.",
     summary:
       "11 Go services over gRPC and Redpanda, with a transactional outbox, a CQRS feed and a ClickHouse event store. OpenTelemetry, Tempo, Loki and Prometheus for observability; deployed to Kubernetes with Helm and Argo CD.",
     stack: ["Go", "Microservices", "Kafka", "CQRS", "PostgreSQL", "ClickHouse", "Kubernetes"],
-    art: "docker-panels",
     graphTitle: "11 Go services, one event backbone",
     graphLabel: "Service topology of the distributed social network",
     problem:
@@ -44,14 +42,14 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     id: "waybill",
-    index: "CASE 02",
     title: "Waybill",
     repo: "https://github.com/vahan-sahakyan/waybill-platform",
     links: [{ label: "GitOps repo", href: "https://github.com/vahan-sahakyan/waybill-gitops" }],
+    short:
+      "Customs clearance in 7 Spring Boot services, where duty is settled exactly once even when the bank repeats, splits or loses its callbacks.",
     summary:
       "Customs clearance in 7 Spring Boot services, from a trader's declaration to released goods: risk check, duty, bank payment, certificate. Every merge is tested in a throwaway Kubernetes cluster, then deployed by digest with Argo CD.",
     stack: ["Java 21", "Spring Boot 4", "Kafka", "RabbitMQ", "PostgreSQL", "Elasticsearch", "Kubernetes"],
-    art: "unsplash-streaks",
     graphTitle: "7 Java services, one declaration from draft to release",
     graphLabel: "Service topology of Waybill",
     problem:
@@ -67,17 +65,17 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     id: "code-inspect",
-    index: "CASE 03",
     title: "Code Inspect",
     repo: "https://github.com/vahan-sahakyan/ci-composed",
     links: [
       { label: "React Frontend", href: "https://github.com/vahan-sahakyan/code-inspect-frontend" },
       { label: "Spring Boot Backend", href: "https://github.com/vahan-sahakyan/code-inspect-backend" },
     ],
+    short:
+      "Code review platform where students and reviewers see every state change live, over Kafka and WebSockets.",
     summary:
       "Code review platform: assignments are submitted as GitHub branches and tracked through review states. Spring Boot API on MySQL; changes stream through Kafka to a WebSocket server for live updates. Runs on Kubernetes behind an NGINX Ingress.",
     stack: ["Java", "Spring Boot", "MySQL", "Kafka", "WebSockets", "Kubernetes"],
-    art: "docker-box",
     graphTitle: "Spring Boot API, live updates over Kafka and WebSockets",
     graphLabel: "Service topology of Code Inspect",
     problem:

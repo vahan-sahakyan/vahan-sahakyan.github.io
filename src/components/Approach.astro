@@ -1,12 +1,12 @@
 ---
 import { storyNodes, storyEdges, storySteps, storyViewBox } from "../data/story";
 
-const NODE_H = 34;
-const CHAR_W = 7.8;
-const ARROW = 6;
-const width = (label: string) => Math.round(36 + label.length * CHAR_W);
-
 type Layout = "wide" | "narrow";
+const ARROW = 6;
+// box height and character width per layout, matching the font sizes below
+const NODE_H = { wide: 40, narrow: 34 };
+const CHAR_W = { wide: 9, narrow: 7.8 };
+const width = (label: string, l: Layout) => Math.round(36 + label.length * CHAR_W[l]);
 const labelOf = (n: (typeof storyNodes)[number], l: Layout) => (l === "narrow" && n.short) || n.label;
 const byId = Object.fromEntries(storyNodes.map((n) => [n.id, n]));
 
@@ -20,14 +20,14 @@ function edgePath(fromId: string, toId: string, l: Layout) {
   const dy = by - ay;
   if (Math.abs(dx) >= Math.abs(dy)) {
     const s = Math.sign(dx);
-    const sx = ax + (s * width(labelOf(a, l))) / 2;
-    const ex = bx - s * (width(labelOf(b, l)) / 2 + ARROW);
+    const sx = ax + (s * width(labelOf(a, l), l)) / 2;
+    const ex = bx - s * (width(labelOf(b, l), l) / 2 + ARROW);
     const mx = (sx + ex) / 2;
     return `M${sx},${ay}C${mx},${ay} ${mx},${by} ${ex},${by}`;
   }
   const s = Math.sign(dy);
-  const sy = ay + (s * NODE_H) / 2;
-  const ey = by - s * (NODE_H / 2 + ARROW);
+  const sy = ay + (s * NODE_H[l]) / 2;
+  const ey = by - s * (NODE_H[l] / 2 + ARROW);
   const my = (sy + ey) / 2;
   return `M${ax},${sy}C${ax},${my} ${bx},${my} ${bx},${ey}`;
 }
@@ -37,14 +37,14 @@ const layouts: Layout[] = ["wide", "narrow"];
 ---
 
 <section class="section band lands approach" id="approach" aria-labelledby="approach-title" data-story>
-  <div class="wrap story" data-story-pin>
+  <div class="wrap story" data-story-body>
     <div class="story-copy">
       <p class="tag" data-reveal><b>02</b> Approach</p>
       <h2 class="h2 story-heading" id="approach-title" data-split>
         One write, <span class="tone">end to end.</span>
       </h2>
-      <p class="story-lede" data-reveal>
-        One post through a system I built. Each service owns its data, and events, not shared tables, carry state
+      <p class="story-lede prose" data-reveal>
+        One post through <a href="/work/dsn/">a system I built</a>. Each service owns its data, and events, not shared tables, carry state
         between them.
       </p>
 
@@ -52,9 +52,6 @@ const layouts: Layout[] = ["wide", "narrow"];
         {
           storySteps.map((s, i) => (
             <li class="story-step" data-step={i} data-nodes={s.nodes.join(",")} data-edges={s.edges.join(",")}>
-              <span class="story-bar" aria-hidden="true">
-                <i />
-              </span>
               <button type="button" class="story-step-btn" aria-pressed={i === 0 ? "true" : "false"}>
                 <span class="story-num mono">{String(i + 1).padStart(2, "0")}</span>
                 <span class="story-title">{s.title}</span>
@@ -69,7 +66,7 @@ const layouts: Layout[] = ["wide", "narrow"];
     </div>
 
     <figure class="story-fig" data-story-fig>
-      <p class="story-fig-cap mono">dsn / one post, end to end</p>
+      <p class="story-fig-cap mono">DSN / one post, end to end</p>
       {
         layouts.map((l) => (
           <svg
@@ -80,7 +77,7 @@ const layouts: Layout[] = ["wide", "narrow"];
           >
             <defs>
               {kinds.map((k) => (
-                <marker id={`sa-${l}-${k}`} class={`sarrow k-${k}`} viewBox="0 0 10 10" refX="4" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <marker id={`sa-${l}-${k}`} class={`sarrow k-${k}`} viewBox="0 0 10 10" refX="4" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse">
                   <path d="M0,0L10,5L0,10z" />
                 </marker>
               ))}
@@ -94,10 +91,10 @@ const layouts: Layout[] = ["wide", "narrow"];
             <g class="snodes">
               {storyNodes.map((n) => {
                 const label = labelOf(n, l);
-                const w = width(label);
+                const w = width(label, l);
                 return (
                   <g class={`snode g-${n.group}`} data-node={n.id} transform={`translate(${n[l][0]},${n[l][1]})`}>
-                    <rect x={-w / 2} y={-NODE_H / 2} width={w} height={NODE_H} rx="4" />
+                    <rect x={-w / 2} y={-NODE_H[l] / 2} width={w} height={NODE_H[l]} rx="4" />
                     <circle cx={-w / 2 + 16} r="4" />
                     <text x={-w / 2 + 27} dy="0.35em">
                       {label}
@@ -109,6 +106,7 @@ const layouts: Layout[] = ["wide", "narrow"];
           </svg>
         ))
       }
+      <p class="story-caption" aria-live="polite" data-story-caption>{storySteps[0].body}</p>
       <figcaption class="story-legend">
         <span><i class="k-req"></i>Request</span>
         <span><i class="k-event"></i>Event</span>
@@ -122,7 +120,7 @@ const layouts: Layout[] = ["wide", "narrow"];
 <style is:global>
   .story {
     display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
     gap: clamp(32px, 4vw, 64px);
     align-items: center;
   }
@@ -149,21 +147,6 @@ const layouts: Layout[] = ["wide", "narrow"];
     position: relative;
     border-bottom: 1px solid var(--line-strong);
   }
-  .story-bar {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -1px;
-    height: 1px;
-    overflow: hidden;
-  }
-  .story-bar i {
-    display: block;
-    height: 100%;
-    background: var(--ink);
-    transform: scaleX(0);
-    transform-origin: left;
-  }
   .story-step-btn {
     display: flex;
     align-items: baseline;
@@ -174,7 +157,7 @@ const layouts: Layout[] = ["wide", "narrow"];
   }
   .story-num {
     flex: none;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     letter-spacing: 0.08em;
     color: var(--muted);
   }
@@ -192,26 +175,27 @@ const layouts: Layout[] = ["wide", "narrow"];
   .story-step.is-active .story-num {
     color: var(--accent);
   }
-  /* bodies open with a grid-row transition, no height measuring */
-  .story-body {
-    display: grid;
-    grid-template-rows: 1fr;
-    transition: grid-template-rows var(--dur-md) var(--ease-out);
-  }
   .story-body p {
-    overflow: hidden;
-    padding-left: calc(0.6875rem * 2.4 + 14px);
+    padding: 0 0 16px 32px;
     font-size: 0.9375rem;
     line-height: 1.6;
   }
+  /* once live, the current step's text shows under the diagram, so the list never changes size */
   .story.is-live .story-body {
-    grid-template-rows: 0fr;
+    display: none;
   }
-  .story.is-live .story-step.is-active .story-body {
-    grid-template-rows: 1fr;
+  .story-caption {
+    display: none;
+    margin-top: 20px;
+    /* room for the longest step */
+    min-height: 3lh;
+    max-width: 68ch;
+    color: var(--ink);
+    font-size: 1rem;
+    line-height: 1.6;
   }
-  .story.is-live .story-step.is-active .story-body p {
-    padding-bottom: 16px;
+  .story.is-live .story-caption {
+    display: block;
   }
 
   /* ---------- visual panel, on the section's own color ---------- */
@@ -224,13 +208,11 @@ const layouts: Layout[] = ["wide", "narrow"];
     padding: clamp(18px, 2.4vw, 28px);
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
-    background: radial-gradient(circle at 1px 1px, var(--dots) 1px, transparent 0) 0 0 / 20px 20px;
+    background: var(--surface);
   }
   .story-fig-cap {
     margin-bottom: 14px;
-    font-size: 0.6875rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-size: 0.8125rem;
     color: var(--muted);
   }
   .story-svg {
@@ -288,11 +270,14 @@ const layouts: Layout[] = ["wide", "narrow"];
     font-family: var(--font-mono);
     font-size: 13px;
   }
+  .story-wide .snode text {
+    font-size: 15px;
+  }
   .story-svg .spackets circle {
     fill: var(--k);
   }
   .story.is-live .snode {
-    opacity: 0.6;
+    opacity: 0.8;
   }
   .story.is-live .snode.is-on {
     opacity: 1;
@@ -302,11 +287,11 @@ const layouts: Layout[] = ["wide", "narrow"];
     fill: color-mix(in srgb, var(--c) 10%, var(--surface));
   }
   .story.is-live .sedge {
-    opacity: 0.32;
+    opacity: 0.5;
   }
   .story.is-live .sedge.is-on {
     opacity: 1;
-    stroke-width: 1.8;
+    stroke-width: 2.4;
   }
   @media (prefers-reduced-motion: no-preference) {
     .story.is-live .sedge.is-on.k-event,
@@ -324,10 +309,7 @@ const layouts: Layout[] = ["wide", "narrow"];
     flex-wrap: wrap;
     gap: 6px 18px;
     margin-top: 16px;
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: 0.8125rem;
     color: var(--muted);
   }
   .story-legend span {
@@ -388,12 +370,12 @@ const layouts: Layout[] = ["wide", "narrow"];
     .story-step.is-active {
       border-color: var(--line-strong);
     }
-    .story-bar {
-      display: none;
+    /* the cards carry their own text here */
+    .story.is-live .story-body {
+      display: block;
     }
-    .story.is-live .story-body,
-    .story.is-live .story-step .story-body {
-      grid-template-rows: 1fr;
+    .story.is-live .story-caption {
+      display: none;
     }
     .story-body p {
       padding: 0 0 16px;

@@ -1,5 +1,5 @@
 // motion.ts - the motion layer, loaded only when prefers-reduced-motion is off.
-// text and block reveals, parallax depth, counters, and the pointer micro-interactions. scrolling stays native,
+// text and block reveals, counters, and the pointer micro-interactions. scrolling stays native,
 // so it responds the instant the wheel or finger moves.
 // every timing comes from src/motion/tokens.ts
 
@@ -7,7 +7,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import { CustomEase } from "gsap/CustomEase";
-import { duration, ease, stagger, reveal, interaction, parallax, counter, land } from "../motion/tokens";
+import { duration, ease, stagger, reveal, interaction, counter, land } from "../motion/tokens";
 import { finePointer } from "./env";
 
 gsap.registerPlugin(ScrollTrigger, SplitText, CustomEase);
@@ -21,7 +21,6 @@ export function initMotion() {
   splitReveals();
   blockReveals();
   counters();
-  parallaxLayers();
   landings();
   heroCorners();
   footerRise();
@@ -37,11 +36,7 @@ export function initMotion() {
   return {
     gsap,
     ScrollTrigger,
-    // triggers made before the story's pin don't know its scroll length; sorting by position fixes that
-    refresh: () => {
-      ScrollTrigger.sort();
-      ScrollTrigger.refresh();
-    },
+    refresh: () => ScrollTrigger.refresh(),
   };
 }
 
@@ -106,33 +101,8 @@ function counters() {
   }
 }
 
-function parallaxLayers() {
-  for (const el of document.querySelectorAll<HTMLElement>("[data-parallax]")) {
-    const depth = el.dataset.parallax as keyof typeof parallax;
-    const host = el.closest("section") ?? el;
-    const first = host.hasAttribute("data-hero");
-    gsap.to(el, {
-      y: parallax[depth] * (first ? 2.4 : 1),
-      ease: "none",
-      scrollTrigger: { trigger: host, start: first ? "top top" : "top bottom", end: "bottom top", scrub: true },
-    });
-  }
-  for (const el of document.querySelectorAll<HTMLElement>("[data-parallax-inner]")) {
-    gsap.fromTo(
-      el,
-      { yPercent: -4 },
-      {
-        yPercent: 4,
-        ease: "none",
-        scrollTrigger: { trigger: el.parentElement, start: "top bottom", end: "bottom top", scrub: true },
-      }
-    );
-  }
-}
-
 // sections land: each starts lower by its overlap with the section above, then rises faster than the page until
-// it sits on its landing line. the offset is set by hand and cleared once landed, because any transform left on
-// the pinned story's section would break its pin. measurements happen with the offsets cleared
+// it sits on its landing line. the offset is set by hand and cleared once landed. measurements happen with the offsets cleared
 function landings() {
   const items = [...document.querySelectorAll<HTMLElement>(".lands")].map((el) => ({
     el,

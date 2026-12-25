@@ -43,13 +43,6 @@ export const interaction = {
   glowFollow: 0.12,
 } as const;
 
-// how far each depth layer moves in px over one viewport of scroll
-export const parallax = {
-  near: -90,
-  mid: -50,
-  far: -20,
-} as const;
-
 // sections landing as they scroll in: each starts a full overlap lower with rounded top corners and slides up
 // over the section above, flattening as it lands. end is where it lands, as a fraction of the viewport from the top
 export const land = {
@@ -89,9 +82,8 @@ export const stream = {
   gatherRate: 1.1,
 } as const;
 
-// the pinned approach story: viewport heights of scroll per step on desktop
+// the approach walkthrough: seconds a packet takes along one edge
 export const story = {
-  stepLength: 0.8,
   packetDuration: 1.1,
 } as const;
 

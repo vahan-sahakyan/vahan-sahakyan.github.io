@@ -6,7 +6,7 @@ import { nav, person } from "../data/profile";
 <!-- starts dark, over the hero; nav.ts retones it from the scroll position --><header class="nav on-dark" data-nav>
   <div class="wrap">
     <div class="nav-bar">
-      <a href="#top" class="nav-id" aria-label={`${person.name}, back to top`}>
+      <a href="/#top" class="nav-id" aria-label={`${person.name}, home`}>
         <img src={person.photo} width="240" height="240" alt="" />
         <span class="nav-id-name">{person.name}</span>
         <span class="nav-id-role">{person.role}</span>
@@ -30,7 +30,7 @@ import { nav, person } from "../data/profile";
         <a class="btn btn-sm nav-cv" href={person.cv}>
           Resume <Icon name="arrow-ne" />
         </a>
-        <a class="btn btn-primary btn-sm" href="#contact">Let's talk</a>
+        <a class="btn btn-primary btn-sm" href="/#contact">Let's talk</a>
       </div>
 
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-sheet" data-nav-toggle>
@@ -45,7 +45,7 @@ import { nav, person } from "../data/profile";
           nav.map((l, i) => (
             <li>
               <a href={l.href}>
-                <span class="mono">0{i + 2}</span>
+                <span class="mono">0{i + 1}</span>
                 {l.label}
               </a>
             </li>
@@ -56,7 +56,7 @@ import { nav, person } from "../data/profile";
             <span class="mono">CV</span>Resume <Icon name="arrow-ne" />
           </a>
         </li>
-        <li><a class="btn btn-primary" href="#contact">Let's talk</a></li>
+        <li><a class="btn btn-primary" href="/#contact">Let's talk</a></li>
       </ul>
     </div>
   </div>
@@ -129,7 +129,7 @@ import { nav, person } from "../data/profile";
     border-left: 1px solid var(--line-strong);
     color: var(--muted);
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     white-space: nowrap;
@@ -219,7 +219,7 @@ import { nav, person } from "../data/profile";
   }
   .nav-sheet .mono {
     min-width: 2.2em;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 400;
     color: var(--muted);
     letter-spacing: 0.08em;

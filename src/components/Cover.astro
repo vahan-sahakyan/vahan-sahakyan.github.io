@@ -1,0 +1,115 @@
+---
+import { covers } from "../data/covers";
+import type { CaseStudy } from "../data/projects";
+
+type Props = { id: CaseStudy["id"] };
+const { id } = Astro.props;
+const { nodes, links } = covers[id];
+
+const COLS = [19, 50, 81];
+const ROWS = [22, 50, 78];
+const pos = (n: string) => ({ x: COLS[nodes[n].at[0]], y: ROWS[nodes[n].at[1]] });
+// two halves per link, so the arrowhead sits in the middle, clear of the boxes
+const lines = links.map(([from, to, kind]) => {
+  const [a, b] = [pos(from), pos(to)];
+  return { a, b, m: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, kind };
+});
+---
+
+<div class={`cover cover-${id}`} aria-hidden="true">
+  <svg>
+    <defs>
+      <marker id={`cover-head-${id}`} viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto">
+        <path d="M1,0L10,5L1,10z"></path>
+      </marker>
+    </defs>
+    {
+      lines.map(({ a, b, m, kind }) => (
+        <g class={kind}>
+          <line x1={`${a.x}%`} y1={`${a.y}%`} x2={`${m.x}%`} y2={`${m.y}%`} marker-end={`url(#cover-head-${id})`} />
+          <line x1={`${m.x}%`} y1={`${m.y}%`} x2={`${b.x}%`} y2={`${b.y}%`} />
+        </g>
+      ))
+    }
+  </svg>
+  {
+    Object.entries(nodes).map(([key, n]) => (
+      <span class:list={["cover-node", `g-${n.group}`, { "is-hub": n.hub }]} style={`left:${pos(key).x}%;top:${pos(key).y}%`}>
+        <i class="dot" />
+        {n.label}
+      </span>
+    ))
+  }
+</div>
+
+<style is:global>
+  .cover {
+    --cv-bg: #e3e8ff;
+    --cv: #3446f0;
+    /* light on every page, also inside the dark project header */
+    --c-edge: #3446f0;
+    --c-service: #2a2a2a;
+    --c-stream: #d4561f;
+    --c-store: #a06a1a;
+    container-type: inline-size;
+    position: relative;
+    aspect-ratio: 600 / 320;
+    overflow: hidden;
+    background: var(--cv-bg);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .cover-waybill {
+    --cv-bg: #ffe6d8;
+    --cv: #c2470f;
+  }
+  .cover-code-inspect {
+    --cv-bg: #d9f1e5;
+    --cv: #0f7a55;
+  }
+  .cover svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .cover line {
+    stroke: var(--cv);
+    stroke-width: 1.75;
+  }
+  .cover .event line {
+    stroke-dasharray: 5 4;
+  }
+  .cover marker path {
+    fill: var(--cv);
+  }
+  .cover-node {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 13px;
+    border: 1px solid color-mix(in srgb, var(--cv) 30%, transparent);
+    border-radius: var(--radius-sm);
+    background: #fff;
+    color: #111;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.3;
+    white-space: nowrap;
+    transform: translate(-50%, -50%);
+  }
+  .cover-node.is-hub {
+    --c: #fff;
+    border-color: var(--cv);
+    background: var(--cv);
+    color: #fff;
+  }
+  @container (max-width: 460px) {
+    .cover-node {
+      gap: 6px;
+      padding: 5px 8px;
+      font-size: 0.8125rem;
+    }
+  }
+</style>

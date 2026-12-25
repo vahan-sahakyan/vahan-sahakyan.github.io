@@ -1,24 +1,21 @@
 // story.ts - the approach section. one step is current at a time and lights its path through the diagram.
-// desktop with motion: the section pins, scroll walks the accordion, and packets run the lit edges.
-// phones: steps are swipeable cards. reduced motion on desktop: a list driven by click and focus
+// desktop: a static list driven by clicks, never by scroll, with the step's text under the diagram. phones: swipeable cards.
+// with motion allowed, packets run along the lit edges
 
 import type { Motion } from "./motion";
-import type { ScrollTrigger } from "gsap/ScrollTrigger";
 import { story as tokens } from "../motion/tokens";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 export default function mountStory(root: HTMLElement, motion: Motion | null) {
-  const pinEl = root.querySelector<HTMLElement>("[data-story-pin]")!;
+  const body = root.querySelector<HTMLElement>("[data-story-body]")!;
   const list = root.querySelector<HTMLElement>("[data-story-steps]")!;
   const steps = [...list.querySelectorAll<HTMLElement>(".story-step")];
+  const caption = root.querySelector<HTMLElement>("[data-story-caption]")!;
   const svgs = [...root.querySelectorAll<SVGSVGElement>(".story-svg")];
-  const bars = steps.map((s) => s.querySelector<HTMLElement>(".story-bar i"));
   const mobile = matchMedia("(max-width: 960px)");
-  const n = steps.length;
 
   let current = -1;
-  let pinned = false;
   let packets: { kill: () => void }[] = [];
 
   function runPackets(i: number) {
@@ -74,10 +71,11 @@ export default function mountStory(root: HTMLElement, motion: Motion | null) {
       svg.querySelectorAll<SVGElement>("[data-node]").forEach((el) => el.classList.toggle("is-on", nodes.has(el.dataset.node!)));
       svg.querySelectorAll<SVGElement>("[data-edge]").forEach((el) => el.classList.toggle("is-on", edges.has(el.dataset.edge!)));
     }
+    caption.textContent = steps[i].querySelector(".story-body")!.textContent!.trim();
     runPackets(i);
   }
 
-  pinEl.classList.add("is-live");
+  body.classList.add("is-live");
   setStep(0);
 
   // phones: the card snapped into view is the current step
@@ -91,47 +89,17 @@ export default function mountStory(root: HTMLElement, motion: Motion | null) {
   );
   steps.forEach((s) => io.observe(s));
 
-  let trigger: ScrollTrigger | null = null;
   steps.forEach((s, i) => {
-    const btn = s.querySelector("button")!;
-    btn.addEventListener("click", () => {
+    s.querySelector("button")!.addEventListener("click", () => {
       if (mobile.matches) {
         list.scrollTo({ left: s.offsetLeft - list.offsetLeft - parseFloat(getComputedStyle(list).paddingLeft), behavior: motion ? "smooth" : "auto" });
       }
       setStep(i);
     });
-    btn.addEventListener("focus", () => !mobile.matches && !pinned && setStep(i));
-    s.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && !pinned && !mobile.matches && setStep(i));
-  });
-
-  if (!motion) return;
-
-  motion.gsap.matchMedia().add("(min-width: 961px)", () => {
-    pinned = true;
-    pinEl.classList.add("is-pinned");
-    trigger = motion.ScrollTrigger.create({
-      trigger: pinEl,
-      pin: true,
-      start: "center center",
-      end: () => `+=${n * tokens.stepLength * innerHeight}`,
-      scrub: true,
-      onUpdate: (self) => {
-        const at = Math.min(n - 1, Math.floor(self.progress * n));
-        setStep(at);
-        // the active step's hairline fills as you scroll through it; earlier ones stay full
-        bars.forEach((b, j) => b && (b.style.transform = `scaleX(${j < at ? 1 : j > at ? 0 : self.progress * n - at})`));
-      },
-    });
-    return () => {
-      pinned = false;
-      trigger?.kill();
-      trigger = null;
-      pinEl.classList.remove("is-pinned");
-      bars.forEach((b) => b && (b.style.transform = ""));
-    };
   });
 
   // pause the packets while the section is off screen
+  if (!motion) return;
   new IntersectionObserver(([e]) => {
     if (e.isIntersecting) runPackets(current);
     else packets.forEach((p) => p.kill());

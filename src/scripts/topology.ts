@@ -14,7 +14,7 @@ export default function mountTopology(root: HTMLElement) {
   const card = root.querySelector<HTMLElement>(".topo-card")!;
   const defaultCard = card.innerHTML;
   const svgs = [...root.querySelectorAll<SVGSVGElement>(".topo-svg")];
-  let filter = "all";
+  let filter = "path";
   let pinned: string | null = null;
 
   const links = (svg: SVGSVGElement) => [...svg.querySelectorAll<SVGPathElement>(".topo-link")];
@@ -22,6 +22,7 @@ export default function mountTopology(root: HTMLElement) {
   const visible = (l: SVGPathElement) => filters[filter].includes(l.dataset.kind!);
 
   function applyFilter() {
+    root.classList.toggle("is-path", filter === "path");
     for (const svg of svgs) {
       for (const l of links(svg)) {
         l.classList.toggle("is-hidden", !visible(l));

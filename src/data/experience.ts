@@ -29,7 +29,7 @@ export const commits: Commit[] = [
     parents: [2],
     msg: "checkout -b forbes",
     meta: "Embedded on the Forbes Platform and Vetted teams: Bertie CMS, Zephr and Cordial integrations",
-    role: "forbes",
+    role: "optimum",
   },
   {
     date: "2024-05",
@@ -85,6 +85,8 @@ export type Role = {
   logo: string;
   logoClass?: string;
   link: string;
+  // who the work was for, when not the employer
+  client?: { name: string; logo: string; link: string };
   period: string;
   // when set, the duration is computed live from this month
   since?: string;
@@ -96,42 +98,18 @@ export type Role = {
 
 export const roles: Role[] = [
   {
-    id: "forbes",
-    title: "Senior Backend Engineer",
-    company: "Forbes",
-    type: "Contract",
-    logo: "/images/fbs-logo.jpeg",
-    link: "https://www.forbes.com/careers-at-forbes/",
-    period: "May 2024 - Present",
-    since: "2024-05-01",
-    location: "Jersey City, New Jersey, United States · Remote",
-    blocks: [
-      {
-        heading: "Platform Team, Bertie CMS, Vetted Team",
-        bullets: [
-          "Contributing to multi-tenant Kubernetes infrastructure across prod/staging/dev with namespace isolation",
-          "Backend development on event-driven systems (Kafka-compatible brokers, async patterns)",
-          "Working with GitOps automation (ArgoCD, Argo Events) for infrastructure provisioning",
-          "Production MongoDB experience: schema design, scaling concerns, consistency patterns",
-          "Code reviews and mentoring junior engineers on backend/systems patterns",
-          "Full-stack contributions across frontend, backend, and infrastructure layers",
-        ],
-      },
-    ],
-    skills: ["Go", "Node.js", "TypeScript", "Kubernetes", "Docker", "MongoDB", "PostgreSQL", "ArgoCD", "Argo Events", "Prometheus", "Grafana", "GCP", "Linux", "REST APIs", "React"],
-  },
-  {
     id: "optimum",
     title: "Senior Backend Engineer",
     company: "Optimum Partners - Armenia",
     type: "Full-time",
     logo: "/images/op-logo.png",
     link: "https://www.optimumpartners.com/",
+    client: { name: "Forbes", logo: "/images/fbs-logo.jpeg", link: "https://www.forbes.com/careers-at-forbes/" },
     period: "May 2024 - Present",
     since: "2024-05-01",
     location: "Yerevan, Armenia · Hybrid",
     blocks: [
-      { lines: ["Embedded at Forbes: Platform & Vetted Teams"] },
+      { lines: ["Embedded at Forbes on contract: Platform Team, Bertie CMS, Vetted Team"] },
       {
         heading: "Senior Backend Engineer · Jan 2025 - Present",
         bullets: [
@@ -150,8 +128,16 @@ export const roles: Role[] = [
           "Technical documentation: architecture decisions, runbooks, design patterns",
         ],
       },
+      {
+        heading: "Throughout",
+        bullets: [
+          "Production MongoDB: schema design, scaling concerns, consistency patterns",
+          "Code reviews and mentoring junior engineers on backend/systems patterns",
+          "Full-stack contributions across frontend, backend, and infrastructure layers",
+        ],
+      },
     ],
-    skills: ["Go", "Node.js", "TypeScript", "Kubernetes", "Docker", "Microservices", "MongoDB", "PostgreSQL", "Kafka", "ArgoCD", "GCP", "Linux", "Technical Leadership"],
+    skills: ["Go", "Node.js", "TypeScript", "Kubernetes", "Docker", "Microservices", "MongoDB", "PostgreSQL", "Kafka", "ArgoCD", "Argo Events", "Prometheus", "Grafana", "GCP", "Linux", "REST APIs", "React", "Technical Leadership"],
   },
   {
     id: "datafoundry-2",

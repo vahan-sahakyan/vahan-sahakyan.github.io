@@ -10,16 +10,16 @@ export const storyNodes: { id: string; label: string; short?: string; group: Gro
   { id: "scylla", label: "ScyllaDB", group: "store", wide: [330, 366], narrow: [84, 208] },
   { id: "redpanda", label: "Redpanda", group: "stream", wide: [484, 212], narrow: [180, 308] },
   { id: "dlq", label: "post.dlq", group: "dlq", wide: [484, 378], narrow: [292, 308] },
-  { id: "feed", label: "Feed", group: "service", wide: [644, 64], narrow: [52, 420] },
-  { id: "notify", label: "Notify", group: "service", wide: [644, 162], narrow: [136, 420] },
-  { id: "search", label: "Search", group: "service", wide: [644, 262], narrow: [224, 420] },
-  { id: "writer", label: "Event writer", short: "Writer", group: "service", wide: [644, 362], narrow: [310, 420] },
-  { id: "valkey", label: "Valkey", group: "store", wide: [790, 64], narrow: [52, 540] },
-  { id: "rebuilder", label: "Rebuilder", group: "service", wide: [790, 212], narrow: [180, 540] },
-  { id: "clickhouse", label: "ClickHouse", group: "store", wide: [790, 362], narrow: [300, 540] },
+  { id: "feed", label: "Feed", group: "service", wide: [656, 64], narrow: [52, 420] },
+  { id: "notify", label: "Notify", group: "service", wide: [656, 162], narrow: [136, 420] },
+  { id: "search", label: "Search", group: "service", wide: [656, 262], narrow: [224, 420] },
+  { id: "writer", label: "Event writer", short: "Writer", group: "service", wide: [656, 362], narrow: [310, 420] },
+  { id: "valkey", label: "Valkey", group: "store", wide: [830, 64], narrow: [52, 540] },
+  { id: "rebuilder", label: "Rebuilder", group: "service", wide: [830, 212], narrow: [180, 540] },
+  { id: "clickhouse", label: "ClickHouse", group: "store", wide: [830, 362], narrow: [300, 540] },
 ];
 
-export const storyViewBox = { wide: [860, 430], narrow: [360, 580] } as const;
+export const storyViewBox = { wide: [900, 430], narrow: [360, 580] } as const;
 
 export const storyEdges: { id: string; from: string; to: string; kind: "req" | "event" | "store" | "dlq" }[] = [
   { id: "e1", from: "client", to: "gateway", kind: "req" },

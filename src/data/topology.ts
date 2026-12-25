@@ -16,6 +16,8 @@ export type TopoLink = { source: string; target: string; kind: LinkKind };
 export type Graph = {
   nodes: TopoNode[];
   links: TopoLink[];
+  // the one path worth following first, as [source, target]; highlighted by default
+  main: [string, string][];
   // edge kinds each filter shows; telemetry and deploy stay out of "all" to keep it readable
   filters: Record<string, { label: string; kinds: LinkKind[] }>;
 };
@@ -141,33 +143,39 @@ export const graphs: Record<"dsn" | "waybill" | "code-inspect", Graph> = {
   dsn: {
     nodes: DSN_NODES,
     links: DSN_LINKS,
+    main: [["gateway", "posts"], ["posts", "redpanda"], ["redpanda", "feed"], ["feed", "valkey"]],
     filters: {
+      path: { label: "Main path", kinds: ["req", "event", "store", "infra"] },
       all: { label: "All", kinds: ["req", "event", "store", "infra"] },
       req: { label: "Requests", kinds: ["req", "infra"] },
-      event: { label: "Event Stream", kinds: ["event"] },
-      store: { label: "Data Flow", kinds: ["store"] },
+      event: { label: "Events", kinds: ["event"] },
+      store: { label: "Data", kinds: ["store"] },
       platform: { label: "Observability", kinds: ["telemetry", "deploy", "infra"] },
     },
   },
   waybill: {
     nodes: WB_NODES,
     links: WB_LINKS,
+    main: [["gateway", "declarations"], ["declarations", "kafka"], ["kafka", "risk"], ["kafka", "payments"], ["kafka", "notices"], ["notices", "rabbit"]],
     filters: {
+      path: { label: "Main path", kinds: ["req", "event", "store", "infra"] },
       all: { label: "All", kinds: ["req", "event", "store", "infra"] },
       req: { label: "Requests", kinds: ["req", "infra"] },
-      event: { label: "Event Stream", kinds: ["event"] },
-      store: { label: "Data Flow", kinds: ["store"] },
+      event: { label: "Events", kinds: ["event"] },
+      store: { label: "Data", kinds: ["store"] },
       platform: { label: "Observability", kinds: ["telemetry", "deploy", "infra"] },
     },
   },
   "code-inspect": {
     nodes: CI_NODES,
     links: CI_LINKS,
+    main: [["browser", "ingress"], ["ingress", "backend"], ["backend", "mysql"], ["backend", "kafka"], ["kafka", "ws"]],
     filters: {
+      path: { label: "Main path", kinds: ["req", "event", "store", "infra"] },
       all: { label: "All", kinds: ["req", "event", "store", "infra"] },
       req: { label: "Requests", kinds: ["req"] },
-      event: { label: "Event Stream", kinds: ["event"] },
-      store: { label: "Data Flow", kinds: ["store"] },
+      event: { label: "Events", kinds: ["event"] },
+      store: { label: "Data", kinds: ["store"] },
       platform: { label: "Platform", kinds: ["deploy", "infra"] },
     },
   },

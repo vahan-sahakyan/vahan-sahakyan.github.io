@@ -1,33 +1,36 @@
 ---
 import SectionHead from "./SectionHead.astro";
-import CaseStudy from "./CaseStudy.astro";
+import ProjectCard from "./ProjectCard.astro";
 import Icon from "./Icon.astro";
 import { caseStudies } from "../data/projects";
 ---
 
 <section class="section lands work" id="work" aria-labelledby="work-title">
   <div class="wrap">
-    <SectionHead index="03" label="Work" title="Case studies," tone="drawn as the systems they are." id="work-title">
-      <p>
-        Problem, architecture, result. Each diagram is the real service topology: filter by edge type, trace a node's
-        dependencies, zoom in.
-      </p>
+    <SectionHead index="01" label="Work" title="Case studies," tone="drawn as the systems they are." id="work-title">
+      <p>Each cover shows the core of the real system. Open one for the problem, the architecture and the result.</p>
     </SectionHead>
 
-    {caseStudies.map((s) => <CaseStudy study={s} />)}
+    <div class="work-grid">
+      {caseStudies.map((s) => <ProjectCard study={s} />)}
+    </div>
 
     <p class="work-more" data-reveal>
       <a class="act" href="https://github.com/vahan-sahakyan?tab=repositories" target="_blank" rel="noopener">
-        More on GitHub <Icon name="arrow" />
+        More on GitHub <Icon name="arrow-ne" />
       </a>
     </p>
   </div>
 </section>
 
 <style is:global>
+  .work-grid {
+    display: grid;
+    gap: 20px;
+  }
   .work-more {
     display: flex;
     justify-content: center;
-    margin-top: clamp(56px, 7vw, 96px);
+    margin-top: clamp(32px, 4vw, 48px);
   }
 </style>

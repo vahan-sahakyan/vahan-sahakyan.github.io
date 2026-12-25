@@ -34,12 +34,10 @@ function whenNear<T extends Element>(selector: string, load: () => Promise<{ def
 
 whenNear("[data-topo]", () => import("./topology"));
 whenNear("[data-evlog]", () => import("./event-log"));
-whenNear("[data-stackmap]", () => import("./stack-map"));
 whenNear("[data-gitlog]", () => import("./commit-graph"), "300px");
 
-// scroll position is restored by hand: the browser would restore it before the pinned story adds its scroll
-// length, landing somewhere else. it's saved on leave and put back once the layout is final; a first visit to a
-// #section link goes to that section at the same point
+// scroll position is restored by hand: saved on leave, put back once the motion layer has set up and the layout is
+// final. a first visit to a #section link goes to that section at the same point
 history.scrollRestoration = "manual";
 addEventListener("pagehide", () => {
   try {
@@ -65,7 +63,7 @@ function restoreScroll() {
   }
 }
 
-// the story binds right away: in pinned mode its scroll length is part of the page layout
+// the story binds right away: going live hides the step texts, which changes the section's height
 const story = document.querySelector<HTMLElement>("[data-story]");
 
 if (reducedMotion) {

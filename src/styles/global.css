@@ -62,12 +62,6 @@
   --blue: #4657f2;
   --blue-2: #5465f4;
 
-  /* art palette */
-  --g-blue: #3446f0;
-  --g-sky: #a9b6ff;
-  --g-coral: #ff6a3d;
-  --g-peach: #f6d4bb;
-
   /* diagram categories on light surfaces; .dark swaps in brighter ones */
   --c-edge: #3446f0;
   --c-service: #2a2a2a;
@@ -303,7 +297,7 @@ h2 .tone {
   border-radius: var(--radius-xs);
   color: var(--ink);
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.3;
   letter-spacing: 0.06em;
@@ -427,17 +421,14 @@ h2 .tone {
   will-change: transform;
 }
 
-/* mono uppercase action link with a blue arrow */
+/* text action link with a blue arrow */
 .act {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.9375rem;
   font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 .act svg {
   width: 13px;
@@ -506,18 +497,9 @@ h2 .tone {
   border-radius: var(--radius-xs);
   background: var(--surface);
   color: var(--ink-2);
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   line-height: 1.2;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   white-space: nowrap;
-}
-/* dark label on top of art, like the date chips on docker's blog cards */
-.chip-ink {
-  border-color: transparent;
-  background: #111;
-  color: #f4f4f2;
 }
 .dot {
   width: 7px;
@@ -525,6 +507,26 @@ h2 .tone {
   border-radius: 50%;
   background: var(--c, var(--accent));
   flex: none;
+}
+
+/* diagram category colors, read by .dot */
+.g-edge {
+  --c: var(--c-edge);
+}
+.g-service {
+  --c: var(--c-service);
+}
+.g-stream {
+  --c: var(--c-stream);
+}
+.g-store {
+  --c: var(--c-store);
+}
+.g-infra {
+  --c: var(--c-infra);
+}
+.g-dlq {
+  --c: var(--c-dlq);
 }
 
 /* ---------- cards ---------- */
@@ -585,18 +587,6 @@ h2 .tone {
   overflow: clip;
   padding-bottom: 0.08em;
   margin-bottom: -0.08em;
-}
-
-/* ---------- art: full-bleed grainy images ---------- */
-.art {
-  position: relative;
-  overflow: hidden;
-  background: #2a39d8;
-}
-.art img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 /* ---------- motion preferences ---------- */

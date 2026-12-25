@@ -7,7 +7,7 @@ import { formatSince } from "../scripts/durations";
 
 <section class="section lands exp" id="experience" aria-labelledby="exp-title">
   <div class="wrap">
-    <SectionHead index="05" label="Experience" title="A career," tone="read as a git log." id="exp-title">
+    <SectionHead index="04" label="Experience" title="A career," tone="read as a git log." id="exp-title">
       <p>Employer on one lane, client work on the other. Select a commit to jump to the role.</p>
     </SectionHead>
 
@@ -56,6 +56,11 @@ import { formatSince } from "../scripts/durations";
                     {r.company} · {r.type}
                   </p>
                 </div>
+                {r.client && (
+                  <a class="role-logo role-client" href={r.client.link} target="_blank" rel="noopener" aria-label={`Client: ${r.client.name}, website`}>
+                    <img src={r.client.logo} alt="" width="56" height="56" loading="lazy" />
+                  </a>
+                )}
               </header>
               <p class="role-meta mono">
                 <span>
@@ -239,7 +244,7 @@ import { formatSince } from "../scripts/durations";
     padding: 1px 6px;
     border: 1px solid currentColor;
     border-radius: var(--radius-xs);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     white-space: nowrap;
     vertical-align: 1px;
   }
@@ -279,6 +284,9 @@ import { formatSince } from "../scripts/durations";
     overflow: hidden;
     transition: transform var(--dur-sm) var(--ease-spring);
   }
+  .role-client {
+    margin-left: auto;
+  }
   .role-logo:hover {
     transform: scale(1.06);
   }
@@ -305,8 +313,7 @@ import { formatSince } from "../scripts/durations";
     flex-wrap: wrap;
     gap: 4px 20px;
     margin: 16px 0 4px;
-    font-size: 0.75rem;
-    letter-spacing: 0.02em;
+    font-size: 0.8125rem;
     color: var(--muted);
   }
   .role-block {
@@ -368,7 +375,6 @@ import { formatSince } from "../scripts/durations";
   }
   .edu-kind {
     color: var(--ink);
-    text-transform: uppercase;
   }
   .edu-title {
     margin-top: 10px;

@@ -1,5 +1,6 @@
 ---
 import Icon from "./Icon.astro";
+import FlowArt from "./FlowArt.astro";
 import { contact, person } from "../data/profile";
 
 const rows = [
@@ -12,21 +13,23 @@ const rows = [
 <section class="section band lands contact" id="contact" aria-labelledby="contact-title">
   <div class="wrap">
     <div class="contact-top">
-      <div>
-        <p class="tag" data-reveal><b>06</b> Contact</p>
+      <div class="contact-copy">
+        <p class="tag" data-reveal><b>05</b> Contact</p>
         <h2 class="display contact-title" id="contact-title" data-split>
           Let's build <span class="tone">together.</span>
         </h2>
-      </div>
-      <div class="contact-cta" data-reveal>
-        <p class="body-lg">Open to new opportunities and technical collaboration in backend and distributed systems.</p>
-        <div class="contact-btns">
+        <p class="body-lg contact-lede" data-reveal>
+          I take a service the whole way: model the data, build the API and the events around it, ship it to Kubernetes
+          and watch it in production. Open to new opportunities in backend and distributed systems.
+        </p>
+        <div class="contact-btns" data-reveal>
           <span data-magnetic><a class="btn btn-primary" href={`mailto:${contact.email}`}>Email me</a></span>
           <span data-magnetic>
             <a class="btn" href={contact.telegram.href} target="_blank" rel="noopener">Telegram</a>
           </span>
         </div>
       </div>
+      <FlowArt />
     </div>
 
     <div class="contact-grid">
@@ -35,7 +38,7 @@ const rows = [
           rows.map((r) => (
             <li data-reveal>
               <a class="contact-row" href={r.href} target={r.external ? "_blank" : undefined} rel={r.external ? "noopener" : undefined}>
-                <span class="contact-row-label mono">
+                <span class="contact-row-label">
                   <Icon name={r.icon} />
                   {r.label}
                 </span>
@@ -63,18 +66,17 @@ const rows = [
 <style is:global>
   .contact-top {
     display: grid;
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-    gap: 32px 64px;
-    align-items: end;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 40px clamp(32px, 6vw, 96px);
+    align-items: center;
   }
-  .contact-title {
-    margin-top: 22px;
-  }
-  .contact-cta {
+  .contact-copy {
     display: grid;
+    justify-items: start;
     gap: 22px;
-    max-width: 440px;
-    justify-self: end;
+  }
+  .contact-lede {
+    max-width: 540px;
   }
   .contact-btns {
     display: flex;
@@ -109,9 +111,7 @@ const rows = [
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    font-size: 0.6875rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 0.9375rem;
     color: var(--muted);
   }
   .contact-row-label svg {
@@ -174,8 +174,8 @@ const rows = [
     .contact-grid {
       grid-template-columns: minmax(0, 1fr);
     }
-    .contact-cta {
-      justify-self: start;
+    .contact .flow-art {
+      max-width: 440px;
     }
     .cv {
       max-width: 440px;

@@ -1,0 +1,192 @@
+---
+import Base from "../../layouts/Base.astro";
+import Nav from "../../components/Nav.astro";
+import Footer from "../../components/Footer.astro";
+import Icon from "../../components/Icon.astro";
+import Cover from "../../components/Cover.astro";
+import Topology from "../../components/Topology.astro";
+import { caseStudies } from "../../data/projects";
+import { person } from "../../data/profile";
+
+export function getStaticPaths() {
+  return caseStudies.map((study, i) => ({
+    params: { id: study.id },
+    props: { study, next: caseStudies[(i + 1) % caseStudies.length] },
+  }));
+}
+const { study: s, next } = Astro.props;
+---
+
+<Base title={`${s.title} | ${person.name}`} description={s.short} path={`/work/${s.id}/`}>
+  <Nav />
+  <main id="main">
+    <section class="case-hero dark" id="top" aria-labelledby="case-title">
+      <div class="wrap case-hero-grid">
+        <div class="case-intro">
+          <a class="act case-back" href="/#work"><Icon name="arrow" /> All work</a>
+          <h1 class="case-title" id="case-title">{s.title}</h1>
+          <p class="body-lg">{s.summary}</p>
+          <ul class="chips" aria-label="Stack">
+            {s.stack.map((t) => <li class="chip">{t}</li>)}
+          </ul>
+          <div class="case-links">
+            <a class="btn btn-primary" href={s.repo} target="_blank" rel="noopener">
+              <Icon name="github" /> View repo<span class="visually-hidden"> (opens in a new tab)</span>
+            </a>
+            {
+              s.links?.map((l) => (
+                <a class="btn" href={l.href} target="_blank" rel="noopener">
+                  {l.label} <Icon name="arrow-ne" />
+                </a>
+              ))
+            }
+          </div>
+        </div>
+        <Cover id={s.id} />
+      </div>
+    </section>
+
+    <section class="section case-main" aria-label="Case study">
+      <div class="wrap">
+        <div class="cells case-pra">
+          <div data-reveal>
+            <h2>Problem</h2>
+            <p>{s.problem}</p>
+          </div>
+          <div data-reveal>
+            <h2>Architecture</h2>
+            <p>{s.architecture}</p>
+          </div>
+          <div data-reveal>
+            <h2>Result</h2>
+            <ul class="case-result">
+              {s.result.map((r) => <li>{r}</li>)}
+            </ul>
+          </div>
+        </div>
+
+        <h2 class="h3 case-graph-title" data-reveal>{s.graphTitle}</h2>
+        <div data-reveal>
+          <Topology id={s.id} title={s.graphTitle} label={s.graphLabel} eventLog={s.eventLog} />
+        </div>
+
+        <a class="case-next card" href={`/work/${next.id}/`} data-reveal>
+          <span>Next case study</span>
+          <b>{next.title}</b>
+          <Icon name="arrow" />
+        </a>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Base>
+
+<style is:global>
+  .case-hero {
+    padding-block: calc(var(--nav-h) + clamp(40px, 6vw, 80px)) clamp(40px, 6vw, 80px);
+  }
+  .case-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 40px clamp(24px, 4vw, 56px);
+    align-items: center;
+  }
+  .case-hero .cover {
+    border-radius: var(--radius);
+  }
+  .case-intro {
+    display: grid;
+    justify-items: start;
+    gap: 20px;
+  }
+  .case-back svg {
+    transform: rotate(180deg);
+  }
+  .act.case-back:hover svg.arrow {
+    transform: rotate(180deg) translateX(3px);
+  }
+  .case-title {
+    font-size: clamp(2.2rem, 1.4rem + 2.8vw, 3.5rem);
+    line-height: 1.04;
+    letter-spacing: -0.04em;
+  }
+  .case-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 6px;
+  }
+  .case-main {
+    padding-block: clamp(40px, 6vw, 80px) clamp(64px, 8vw, 112px);
+  }
+  .case-pra {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .case-pra > div {
+    padding: clamp(20px, 2.4vw, 28px);
+    font-size: 1rem;
+  }
+  .case-pra h2 {
+    margin-bottom: 10px;
+    font-size: 1.125rem;
+    letter-spacing: -0.015em;
+  }
+  .case-result {
+    display: grid;
+    gap: 8px;
+  }
+  .case-result li {
+    position: relative;
+    padding-left: 16px;
+  }
+  .case-result li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.75em;
+    width: 7px;
+    height: 1px;
+    background: var(--ink);
+  }
+  .case-graph-title {
+    margin: clamp(48px, 6vw, 80px) 0 20px;
+  }
+  .case-next {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 20px;
+    margin-top: clamp(40px, 5vw, 64px);
+    padding: clamp(20px, 2.6vw, 32px);
+  }
+  .case-next span {
+    grid-column: 1;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+  .case-next b {
+    grid-column: 1;
+    color: var(--ink);
+    font-size: clamp(1.3rem, 1.1rem + 0.8vw, 1.75rem);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+  }
+  .case-next svg {
+    grid-area: 1 / 2 / 3;
+    width: 22px;
+    height: 22px;
+    color: var(--accent);
+    transition: transform var(--dur-sm) var(--ease-out);
+  }
+  .case-next:hover svg {
+    transform: translateX(4px);
+  }
+  @media (max-width: 900px) {
+    .case-hero-grid,
+    .case-pra {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

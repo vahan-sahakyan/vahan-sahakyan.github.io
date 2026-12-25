@@ -13,12 +13,6 @@
     "gsap": "3.15.1"
   },
   "devDependencies": {
-    "@types/d3-force": "3.0.10",
-    "@types/d3-hierarchy": "3.1.7",
-    "@types/d3-shape": "3.2.0",
-    "astro": "7.4.7",
-    "d3-force": "3.0.0",
-    "d3-hierarchy": "3.1.2",
-    "d3-shape": "3.2.0"
+    "astro": "7.4.7"
   }
 }

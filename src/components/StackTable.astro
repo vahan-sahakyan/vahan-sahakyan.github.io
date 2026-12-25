@@ -1,0 +1,110 @@
+---
+import { stack, stackProjects } from "../data/capabilities";
+
+const areas = Object.entries(stack);
+---
+
+<div class="stack">
+  <h3 class="h3">What each project runs on</h3>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Project</th>
+        {areas.map(([area]) => <th scope="col">{area}</th>)}
+      </tr>
+    </thead>
+    <tbody>
+      {
+        stackProjects.map((p) => (
+          <tr>
+            <th scope="row">{p.href ? <a href={p.href}>{p.name}</a> : p.name}</th>
+            {areas.map(([area, techs]) => {
+              const used = techs.filter((t) => p.tools.includes(t));
+              return (
+                <td data-area={area} class:list={{ "is-empty": !used.length }}>
+                  {used.length ? used.join(", ") : <span class="visually-hidden">none listed</span>}
+                </td>
+              );
+            })}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>
+
+<style is:global>
+  .stack {
+    margin-top: clamp(48px, 6vw, 80px);
+  }
+  .stack table {
+    width: 100%;
+    margin-top: 20px;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    text-align: left;
+  }
+  .stack th,
+  .stack td {
+    padding: 14px 20px 14px 0;
+    border-top: 1px solid var(--line);
+    vertical-align: top;
+    font-weight: 400;
+  }
+  .stack thead th {
+    border-top: 0;
+    padding-block: 0 10px;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+  .stack tbody th {
+    color: var(--ink);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .stack tbody th a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--line-strong);
+  }
+  .stack tbody th a:hover {
+    text-decoration-color: currentColor;
+  }
+  /* each project becomes a block: its name, then one labelled line per area it uses */
+  @media (max-width: 860px) {
+    .stack thead {
+      display: none;
+    }
+    .stack table,
+    .stack tbody,
+    .stack tr,
+    .stack tbody th,
+    .stack td {
+      display: block;
+    }
+    .stack tr {
+      padding-block: 16px;
+      border-top: 1px solid var(--line);
+    }
+    .stack tbody th {
+      padding: 0 0 8px;
+      border: 0;
+      font-size: 1.0625rem;
+    }
+    .stack td {
+      display: grid;
+      grid-template-columns: 116px minmax(0, 1fr);
+      padding: 3px 0;
+      border: 0;
+    }
+    .stack td::before {
+      content: attr(data-area);
+      color: var(--muted);
+    }
+    .stack td.is-empty {
+      display: none;
+    }
+  }
+</style>

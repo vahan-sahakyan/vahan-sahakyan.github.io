@@ -1,0 +1,73 @@
+---
+import Icon from "./Icon.astro";
+import Cover from "./Cover.astro";
+import type { CaseStudy } from "../data/projects";
+
+type Props = { study: CaseStudy };
+const { study: s } = Astro.props;
+---
+
+<article class="project card" id={`case-${s.id}`} data-reveal>
+  <a class="project-cover" href={`/work/${s.id}/`} tabindex="-1" aria-hidden="true"><Cover id={s.id} /></a>
+  <div class="project-body">
+    <h3 class="project-title"><a href={`/work/${s.id}/`}>{s.title}</a></h3>
+    <p>{s.short}</p>
+    <ul class="chips" aria-label="Stack">
+      {s.stack.map((t) => <li class="chip">{t}</li>)}
+    </ul>
+    <div class="project-links">
+      <a class="act" href={`/work/${s.id}/`}>Read case study<span class="visually-hidden">: {s.title}</span> <Icon name="arrow" /></a>
+      <a class="act project-repo" href={s.repo} target="_blank" rel="noopener">
+        Code<span class="visually-hidden"> for {s.title} (opens in a new tab)</span> <Icon name="arrow-ne" />
+      </a>
+    </div>
+  </div>
+</article>
+
+<style is:global>
+  .project {
+    display: flex;
+    flex-direction: column;
+  }
+  .project-cover {
+    display: block;
+  }
+  .project-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding: clamp(20px, 2.6vw, 32px);
+  }
+  .project-title {
+    font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+  .project-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    padding-top: 6px;
+  }
+  .project-repo {
+    color: var(--muted);
+  }
+  /* every card splits at the same line */
+  @media (min-width: 901px) {
+    .project {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .project .cover {
+      height: 100%;
+      min-height: 320px;
+      aspect-ratio: auto;
+    }
+    .project-body {
+      justify-content: center;
+      padding-inline: clamp(32px, 4vw, 56px);
+    }
+  }
+</style>
